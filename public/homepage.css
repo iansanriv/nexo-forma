@@ -37,3 +37,5 @@
 .home .demo-screen{border:0;border-radius:0;box-shadow:none}
 .home .demo-orbit{display:none}
 .home .hero-matrix-wrap{margin:0 0 28px}
+
+.weather-slides{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 22px}.weather-slides button{border:1px solid #b9aada;background:#fff9;border-radius:50%;width:42px;height:42px;color:#182e3e;font-size:1.3rem;cursor:pointer}.weather-slides span{font-size:.85rem;text-align:center}
