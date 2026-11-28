@@ -1,0 +1,1 @@
+import{n as e,t}from"./commerce-DTnJmati.js";var n=`force-dynamic`;async function r(){try{return Response.json({products:await e()},{headers:{"Cache-Control":`no-store`}})}catch(e){return console.error(e),t(`Products are temporarily unavailable.`,503)}}export{r as GET,n as dynamic};

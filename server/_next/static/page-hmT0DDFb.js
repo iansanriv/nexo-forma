@@ -1,0 +1,1 @@
+import{n as e}from"./navigation-errors-C3-DYRV5.js";import"./navigation.react-server-BzFNjkzE.js";function t(){e(`/index.html`)}export{t as default};
