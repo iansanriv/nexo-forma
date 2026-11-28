@@ -54,3 +54,24 @@ input, select { background: #fffdf9; border-color: #c3d4e0; }
 .reset-button { border-bottom-color: #9cb4c7; }
 .config-preview { background: #f8e4d6; }
 .preview-status { border-color: #d6b8a5; }
+
+/* Readable shared navigation, controls, and copy across the collection and setup. */
+body { font-size: 1rem; }
+nav, .nav-config, .button, .text-link, .mode-tabs button, label, legend,
+.config-notice strong, .form-message, .reset-button, .apply-help { font-size: .875rem; }
+.announcement, .hero-note, footer>span, .field-note, .config-notice p,
+.preview-footnote, .preview-status { font-size: .75rem; }
+.eyebrow { font-size: .75rem; letter-spacing: 1.5px; }
+.section-heading>p, .preview-copy>p:not(.eyebrow), .steps p,
+.story p:not(.eyebrow), .faq-list p { font-size: 1rem; }
+.faq-list summary { font-size: 1rem; line-height: 1.6; }
+.preview-copy .preview-disclaimer { font-size: .75rem!important; }
+.closing>p:last-child { font-size: .875rem; line-height: 1.7; }
+.brand { white-space: nowrap; font-size: 1.65rem; letter-spacing: -1px; }
+.display-top, .display-bottom, .display-kicker, .display-pill { font-size: .75rem; letter-spacing: .3px; }
+.device-display, .config-preview .device-display { height: 290px; }
+.display-content { padding-block: 12px 9px; }
+.display-content h2, .display-content h3 { font-size: 1.45rem; }
+.config-heading h1 { font-size: clamp(2.6rem,6vw,4rem); }
+select { appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23233e57' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .875rem center; }
+@media(max-width:720px) { .nav { gap: 12px; flex-wrap: wrap; } .brand { font-size: 1.4rem; } .nav-config { font-size: .875rem; } .intro { font-size: 1rem; } .config-preview { padding-inline: 14px; } .config-device { transform: none; } .config-notice { align-items: flex-start; } .config-notice .tiny-dot { margin-top: 5px; } }
