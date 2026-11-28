@@ -19,6 +19,9 @@ async function stripeRequest(path: string, body: URLSearchParams) {
 }
 
 export async function POST(request: Request) {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) {
+    return jsonError("Checkout is not available yet.", 503);
+  }
   if (!env.DB) return jsonError("The product database is unavailable.", 503);
   let body: CheckoutBody;
   try { body = await request.json<CheckoutBody>(); } catch { return jsonError("Invalid checkout request."); }
