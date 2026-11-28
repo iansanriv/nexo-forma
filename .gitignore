@@ -58,3 +58,8 @@ next-env.d.ts
 *.tar.gz
 /qa/
 /.sites-local/
+
+# Generated framework assets must not be copied into public.
+/public/_next/
+/public/.vite/
+/public/vinext-client-entry-manifest.json
