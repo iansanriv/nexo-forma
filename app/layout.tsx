@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Deskworks — A little more everyday wonder",
-  description: "Thoughtful desk devices, designed in Puerto Rico.",
+  title: "Nexo Forma — Useful ideas, brought to life",
+  description: "3D-printed information displays, lighting, and accessories for everyday spaces.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/images/nexo-forma-logo.png",
+    shortcut: "/images/nexo-forma-logo.png",
   },
 };
 

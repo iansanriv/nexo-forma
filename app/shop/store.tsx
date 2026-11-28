@@ -53,15 +53,15 @@ export default function Store() {
 
   return (
     <main className="min-h-screen bg-[#f8f5ee] text-[#20372c]">
-      <div className="bg-[#234b39] px-5 py-3 text-center text-xs tracking-wide text-[#f8f5ee]">The Deskworks shop is taking shape in Puerto Rico.</div>
+      <div className="bg-[#234b39] px-5 py-3 text-center text-xs tracking-wide text-[#f8f5ee]">The Nexo Forma collection is taking shape.</div>
       <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-[#d9ddd2] px-[6%] py-7">
-        <a className="text-2xl font-bold tracking-[-1.5px]" href="/index.html">✳ deskworks.</a>
+        <a className="text-2xl font-bold tracking-[-1.5px]" href="/index.html"><img src="/images/nexo-forma-logo.png" width={58} height={58} alt="" className="mr-3 inline-block" />nexo forma.</a>
         <a className="rounded-md border border-[#b5c1b4] px-4 py-3 text-xs font-semibold" href="/configure.html">Configure your device ↗</a>
       </header>
       <section className="mx-auto max-w-7xl px-[6%] py-16 sm:py-24">
         <p className="text-[10px] font-bold tracking-[.2em]">THE FIRST DROP</p>
         <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[1.02] tracking-[-2px] sm:text-7xl">Small objects.<br /><em className="text-[#ae532d]">A little more magic.</em></h1>
-        <p className="mt-6 max-w-xl leading-7 text-[#647066]">Explore the first Deskworks devices. Checkout will open only when final hardware, pricing, and fulfillment are ready.</p>
+        <p className="mt-6 max-w-xl leading-7 text-[#647066]">Explore Nexo Forma displays, lighting, and accessories. Checkout will open only when final hardware, pricing, and fulfillment are ready.</p>
         {message && <p role="status" className="mt-8 rounded-lg bg-[#e9eddf] px-5 py-4 text-sm">{message}</p>}
         <div className="mt-12 grid gap-7 md:grid-cols-2">
           {products.map((product) => {

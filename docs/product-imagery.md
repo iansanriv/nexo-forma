@@ -1,0 +1,12 @@
+# Product imagery
+
+The collection image was generated with the built-in image-generation tool as a concept render, not a photograph of finished merchandise. Replace it with actual product photography once prototypes are finalized. The supplied NF logo is preserved in public/images/nexo-forma-logo.png.
+
+## Generation brief
+Premium photorealistic industrial-design concept render, 3:2 studio composition: navy printed information display showing 12:45, glowing ribbed ivory lamp with terracotta base, and navy controller cradle holding a generic ivory controller. Fine FDM texture, plausible geometry, soft studio shadows, cool grey backdrop, no brand marks or extra text.
+
+## Assets
+- public/images/collection-concepts.png
+- public/images/nexo-forma-logo.png
+
+The homepage uses the same collection image for its hero and CSS-framed category details. Change these image references when adding real photographs. Keep concept labels until photography depicts the actual products.
