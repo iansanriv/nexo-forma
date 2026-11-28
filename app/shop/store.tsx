@@ -55,7 +55,7 @@ export default function Store() {
     <main className="min-h-screen bg-[#f8f5ee] text-[#20372c]">
       <div className="bg-[#234b39] px-5 py-3 text-center text-xs tracking-wide text-[#f8f5ee]">The Nexo Forma collection is taking shape.</div>
       <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-[#d9ddd2] px-[6%] py-7">
-        <a className="text-2xl font-bold tracking-[-1.5px]" href="/index.html"><img src="/images/nexo-forma-logo.png" width={58} height={58} alt="" className="mr-3 inline-block" />nexo forma.</a>
+        <a className="text-2xl font-bold tracking-[-1.5px]" href="/index.html"><img src="/images/nexo-forma-logo-white.png" width={58} height={58} alt="" className="mr-3 inline-block" />nexo forma.</a>
         <a className="rounded-md border border-[#b5c1b4] px-4 py-3 text-xs font-semibold" href="/configure.html">Configure your device ↗</a>
       </header>
       <section className="mx-auto max-w-7xl px-[6%] py-16 sm:py-24">
@@ -86,6 +86,13 @@ export default function Store() {
             </article>;
           })}
         </div>
+      </section>
+      <section aria-labelledby="shop-social-heading" className="border-t border-[#d9ddd2] bg-white px-[6%] py-12">
+        <h2 id="shop-social-heading" className="text-2xl font-semibold">Follow the process</h2>
+        <p className="mt-3 text-base">New designs and prototype updates. Our social channels are on the way.</p>
+        <ul className="mt-6 flex flex-wrap gap-4" aria-label="Upcoming social channels">
+          {["Instagram", "TikTok", "Facebook"].map((platform) => <li key={platform} className="rounded-xl border border-[#d9ddd2] px-6 py-4"><span className="font-semibold">{platform}</span><span className="mt-2 block text-sm text-[#647066]">Coming soon</span></li>)}
+        </ul>
       </section>
     </main>
   );

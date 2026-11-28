@@ -10,3 +10,6 @@ Premium photorealistic industrial-design concept render, 3:2 studio composition:
 - public/images/nexo-forma-logo.png
 
 The homepage uses the same collection image for its hero and CSS-framed category details. Change these image references when adding real photographs. Keep concept labels until photography depicts the actual products.
+
+## White-background logo
+public/images/nexo-forma-logo-white.png was edited with the built-in image-generation tool. Prompt: Change only the cream background to uniform white, preserving the orange/navy NF geometry, shading, proportions, and square canvas. The original supplied asset remains unchanged.
