@@ -1,0 +1,46 @@
+/* Nexo Forma refresh: scenery section, workbench row, small polish. Same palette and type as homepage.css. */
+
+/* Your sky, your scenery */
+.home .anywhere{padding-top:80px;padding-bottom:40px;scroll-margin-top:20px}
+.home .anywhere .section-heading h2 em{color:#28658c}
+.scene-grid{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.scene-grid a{display:flex;flex-direction:column;gap:4px;height:100%;box-sizing:border-box;padding:10px 10px 18px;border:1px solid #e3e5eb;border-radius:20px;background:white;color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
+.scene-grid li:nth-child(1) a{background:#e9f4f4}
+.scene-grid li:nth-child(2) a{background:#edf5ff}
+.scene-grid li:nth-child(3) a{background:#fff2dc}
+.scene-grid li:nth-child(4) a{background:#e8e2ff}
+.scene-grid li:nth-child(5) a{background:#eef6e6}
+.scene-grid a:hover{transform:translateY(-3px);box-shadow:0 10px 0 #192d400d,0 18px 30px #192d4012}
+.scene-grid .matrix-surface{border-radius:6px;margin-bottom:12px;box-shadow:0 8px 18px #05090e30}
+.scene-grid b{font-size:1rem;padding:0 6px}
+.scene-grid span{font-size:.8rem;color:#536574;padding:0 6px;line-height:1.5}
+.home .anywhere .collection-footnote{margin-top:22px}
+
+/* Also on the workbench */
+.workbench{margin-top:34px;padding:24px 26px;border:1px dashed #c9d3dc;border-radius:22px;background:#fffcf8}
+.workbench .eyebrow{margin:0 0 14px;color:#536574}
+.workbench ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.workbench li{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:14px;background:white;border:1px solid #e3e5eb}
+.workbench li b{font-size:.95rem}
+.workbench li span{font-size:.8rem;color:#536574}
+
+/* LED screens: a soft glow so the matrix reads as light, not a picture */
+.home .demo-screen,.home .hero-matrix-wrap .matrix-surface,.home .card-enclosure .matrix-surface{box-shadow:0 0 0 1px #0a121c,0 18px 40px -12px #3b2d7a66}
+
+/* Controls: a little more room between the stacked fields */
+.home .demo-controls select+label,.home .demo-controls input+label{margin-top:14px}
+
+@media(max-width:1100px){
+  .scene-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .workbench ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .home .anywhere{padding-top:50px}
+  .scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .scene-grid a{padding:8px 8px 14px;border-radius:16px}
+  .workbench{padding:18px}
+}
+@media(max-width:420px){
+  .workbench ul{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.scene-grid a{transition:none}.scene-grid a:hover{transform:none}}
