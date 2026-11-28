@@ -1,0 +1,53 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+(async () => {
+  fs.mkdirSync('qa', {recursive:true});
+  const browser = await chromium.launch({headless:true});
+  const page = await browser.newPage({viewport:{width:1440,height:1000}});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:8765/',{waitUntil:'networkidle'});
+  await page.getByRole('tab',{name:'Countdown',exact:true}).click();
+  assert.equal(await page.locator('#preview-name').textContent(),'Your next adventure');
+  await page.getByRole('tab',{name:'Clock',exact:true}).click();
+  assert.match(await page.locator('#preview-value').textContent(),/09:41/);
+  await page.getByRole('tab',{name:'Wait times',exact:true}).click();
+  await page.screenshot({path:'qa/store-desktop.png',fullPage:true});
+  await page.goto('http://127.0.0.1:8765/configure.html',{waitUntil:'networkidle'});
+  await page.selectOption('#park','5');await page.selectOption('#mode','countdown');
+  await page.fill('#date','2026-12-01');
+  await page.getByRole('button',{name:'Save in this browser'}).click();
+  assert.match(await page.locator('#config-message').textContent(),/Saved in this browser/);
+  await page.reload();assert.equal(await page.locator('#park').inputValue(),'5');
+  assert.equal(await page.locator('#date').inputValue(),'2026-12-01');
+  const downloading=page.waitForEvent('download');await page.locator('#download').click();
+  const downloaded=await downloading;await downloaded.saveAs('qa/settings.json');
+  const payload=JSON.parse(fs.readFileSync('qa/settings.json','utf8'));
+  assert.equal(payload.schemaVersion,1);assert.equal(payload.settings.mode,'countdown');
+  assert.equal(payload.settings.park,5);assert(!JSON.stringify(payload).includes('password'));
+  await page.screenshot({path:'qa/config-desktop.png',fullPage:true});
+  await page.locator('#reset').click();assert.equal(await page.locator('#park').inputValue(),'6');
+  await page.reload();assert.equal(await page.locator('#mode').inputValue(),'rides');
+  await page.setViewportSize({width:390,height:844});
+  for(const route of ['','configure.html']){
+    await page.goto('http://127.0.0.1:8765/'+route,{waitUntil:'networkidle'});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflows mobile viewport');
+    await page.screenshot({path:route?'qa/config-mobile.png':'qa/store-mobile.png',fullPage:true});
+  }
+  // Test a downloaded Site configuration against the actual firmware setup page.
+  const firmware=fs.readFileSync(path.resolve('../../include/PortalPage.h'),'utf8').match(/R"HTML\(([\s\S]*?)\)HTML";/)[1];
+  let posted;
+  await page.route('**/firmware-test.html',route=>route.fulfill({contentType:'text/html',body:firmware}));
+  await page.route('**/api/status',route=>route.fulfill({json:{token:'test-token',setup:true,ip:'192.168.4.1',park:6,mode:'rides',ride:0,rotation:12,date:'',timezone:'pr',demo:true,stale:false,error:'',rides:[]}}));
+  await page.route('**/api/settings',route=>{posted=new URLSearchParams(route.request().postData());return route.fulfill({json:{message:'Saved'}})});
+  await page.goto('http://127.0.0.1:8765/firmware-test.html',{waitUntil:'networkidle'});
+  await page.locator('#import-settings').setInputFiles('qa/settings.json');
+  await page.waitForFunction(()=>document.getElementById('message').textContent.startsWith('Imported'));
+  await page.locator('#save').click();await page.waitForFunction(()=>document.getElementById('message').textContent==='Saved');
+  assert.equal(posted.get('park'),'5');assert.equal(posted.get('mode'),'countdown');
+  assert.equal(posted.get('date'),'2026-12-01');assert.equal(posted.get('token'),'test-token');
+  assert.equal(posted.get('ssid'),'');assert.equal(posted.get('password'),'');
+  assert.deepEqual(errors,[]);
+  await browser.close();console.log('Passed: desktop/mobile layouts, display tabs, settings persistence/reset, download, and firmware import/save contract.');
+})().catch(error=>{console.error(error);process.exit(1)});
