@@ -13,3 +13,6 @@ The homepage uses the same collection image for its hero and CSS-framed category
 
 ## White-background logo
 public/images/nexo-forma-logo-white.png was edited with the built-in image-generation tool. Prompt: Change only the cream background to uniform white, preserving the orange/navy NF geometry, shading, proportions, and square canvas. The original supplied asset remains unchanged.
+
+## Transparent logo
+public/images/nexo-forma-logo-transparent.png replaces the white-background image in every page and favicon. Created with the built-in image-generation tool using background removal only: preserve the exact orange/navy NF mark, remove all white background and internal negative-space fill, output true PNG alpha with no outline or shadow.

@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   title: "Nexo Forma — Useful ideas, brought to life",
   description: "3D-printed information displays, lighting, and accessories for everyday spaces.",
   icons: {
-    icon: "/images/nexo-forma-logo-white.png",
-    shortcut: "/images/nexo-forma-logo-white.png",
+    icon: "/images/nexo-forma-logo-transparent.png",
+    shortcut: "/images/nexo-forma-logo-transparent.png",
   },
 };
 
