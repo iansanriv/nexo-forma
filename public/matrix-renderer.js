@@ -2,8 +2,9 @@
 window.NexoMatrix = (() => {
   const glyphs={
   '0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111',
-  A:'010101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',I:'111010010010111',J:'001001001101111',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'101111111111101',O:'111101101101111',P:'111101111100100',Q:'111101101111001',R:'110101110101101',S:'111100111001111',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',':':'000010000010000','-':'000000111000000',' ':'000000000000000','%':'101001010100101','.':'000000000000010','/':'001001010100100'};
+  A:'010101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',I:'111010010010111',J:'001001001101111',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'101111111111101',O:'111101101101111',P:'111101111100100',Q:'111101101111001',R:'110101110101101',S:'111100111001111',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',':':'000010000010000','-':'000000111000000',' ':'000000000000000','+':'000010111010000','%':'101001010100101','.':'000000000000010','/':'001001010100100'};
 const samples={sun:{temp:78,feels:80,humidity:58,wind:6,hi:82,lo:68,prob:10,rain:'0.0',condition:'SUNNY'},rain:{temp:69,feels:68,humidity:87,wind:12,hi:72,lo:63,prob:85,rain:'1.8',condition:'SHOWERS'},storm:{temp:74,feels:76,humidity:91,wind:19,hi:79,lo:67,prob:95,rain:'4.2',condition:'T-STORM'},night:{temp:65,feels:64,humidity:65,wind:4,hi:76,lo:61,prob:5,rain:'0.0',condition:'CLEAR'}};
+const hourlyRain={sun:[10,5,5,15],rain:[85,75,50,30],storm:[95,90,70,45],night:[5,10,10,5]};
 const schemes={cosmic:['#bf91ff','#57eaff'],sunset:['#ff9960','#ffe27e'],lagoon:['#54edbc','#88d7ff']};
 function draw(canvas,s){
  if(!canvas)return;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
@@ -23,12 +24,22 @@ function draw(canvas,s){
  function stars(){for(let i=0;i<15;i++){const x=(i*19+7)%64,y=(i*11+3)%25;px(x,y,(f+i)%16<8?'#516697':'#233556');}}
  rect(0,0,64,32,'#071020');
  if(s.mode==='weather'){
-  const w=samples[s.condition]||samples.sun,page=s.page||0;const labels=['WEATHER NOW','RIGHT NOW','RAIN','TODAY'];header(labels[page]);
-  if(page===0){weatherIcon(s.condition||'sun',2,8);txt(w.temp,27,10,temperature(w.temp),2);rect(43,10,2,2,temperature(w.temp));txt('F',48,11,temperature(w.temp));centered(w.condition,26,'#ffffff');}
-  if(page===1){[['FEELS',w.feels+'F',temperature(w.feels)],['HUMID',w.humidity+'%', '#50aaff'],['WIND',w.wind+'MPH','#78e6a0']].forEach((r,i)=>{txt(r[0],2,10+i*8,'#8c96aa');txt(r[1],34,10+i*8,r[2]);});}
-  if(page===2){[['NOW',w.rain+'MM'],['PROB',w.prob+'%'],['DATA','DEMO']].forEach((r,i)=>{txt(r[0],2,10+i*8,'#8c96aa');txt(r[1],30,10+i*8,'#50aaff');});}
-  if(page===3){[['HIGH',w.hi+'F',temperature(w.hi)],['LOW',w.lo+'F',temperature(w.lo)],['RAIN',w.prob+'%','#50aaff']].forEach((r,i)=>{txt(r[0],2,10+i*8,'#8c96aa');txt(r[1],34,10+i*8,r[2]);});}
-  for(let i=0;i<4;i++)px(57+i*2,7,i===page?'#ffffff':'#41506a');
+  const w=samples[s.condition]||samples.sun,page=s.page||0,now=s.now||new Date();
+  const time=[now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  rect(0,0,64,7,'#101c30');txt(time,1,1,'#e5f4ff');txt(['NOW','DETAIL','RAIN','TODAY'][page],page===1?40:44,1,secondary);
+  // A small moving marker adds motion without flashing or consuming data pixels.
+  px(f%64,6,accent);
+  if(page===0){
+   weatherIcon(s.condition||'sun',1,7);txt(w.temp,24,9,temperature(w.temp),2);rect(40,9,2,2,temperature(w.temp));txt('F',45,10,temperature(w.temp));
+   const readings=['FEELS '+w.feels+'F','HUMID '+w.humidity+'%','WIND '+w.wind+'MPH'];
+   rect(0,25,64,7,'#0c1b2c');centered(readings[Math.floor(f/24)%3],26,secondary);
+  }
+  if(page===1){[['FEELS',w.feels+'F',temperature(w.feels)],['HUMID',w.humidity+'%', '#50aaff'],['WIND',w.wind+'MPH','#78e6a0']].forEach((r,i)=>{txt(r[0],2,9+i*8,'#a9b8cb');txt(r[1],34,9+i*8,r[2]);});}
+  if(page===2){
+   const probs=hourlyRain[s.condition]||hourlyRain.sun;
+   probs.forEach((prob,i)=>{const x=i*16,h=Math.max(1,Math.round(prob/100*9));txt(prob+'%',x+1,8,'#79d6ff');rect(x+3,24-h,9,h,'#228ad1');rect(x+3,24-h,9,1,'#8beaff');txt('+'+(i+1)+'H',x+2,26,'#b8cce4');});
+  }
+  if(page===3){[['HIGH',w.hi+'F',temperature(w.hi)],['LOW',w.lo+'F',temperature(w.lo)],['RAIN',w.prob+'%','#50aaff']].forEach((r,i)=>{txt(r[0],2,9+i*8,'#a9b8cb');txt(r[1],34,9+i*8,r[2]);});}
  }else if(s.mode==='rides'){
   const idx=s.ride||0,names=['SPACE MOUNTAIN','JUNGLE CRUISE','BIG THUNDER'],waits=[35,20,45];stars();header(names[idx]);
   if(idx===0){for(let y=12;y<=24;y++){const w=(y-10)*.65;rect(49-w,y,Math.ceil(w*2),1,y%3===0?'#8b86ce':'#4e4b8c');}line(48,11,44,24,'#bcb2f7');const x=40+f%20,y=10+Math.floor((f%20)/5);line(x-5,y+1,x,y,'#3d80a2');px(x,y,'#adf6ff');}
