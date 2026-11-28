@@ -9,7 +9,7 @@ const hourlyRain={sun:[10,5,0,20],rain:[85,75,50,30],storm:[95,90,70,45],night:[
 const sportsTeams={NBA:[['LAL','Los Angeles Lakers','#ffc95b'],['BOS','Boston Celtics','#58da96'],['GSW','Golden State Warriors','#6ab6ff'],['MIA','Miami Heat','#ff7784']],MLB:[['NYY','New York Yankees','#afc4ec'],['LAD','Los Angeles Dodgers','#6daaff'],['NYM','New York Mets','#ffad63'],['BOS','Boston Red Sox','#ff7f89']],NFL:[['KC','Kansas City Chiefs','#ff7784'],['DAL','Dallas Cowboys','#94c9ff'],['PHI','Philadelphia Eagles','#5bddb0'],['SF','San Francisco 49ers','#ffb476']]};
 const schemes={cosmic:['#bf91ff','#57eaff'],sunset:['#ff9960','#ffe27e'],lagoon:['#54edbc','#88d7ff']};
 function draw(canvas,s){
- if(!canvas)return;if(s.mode==='sports'&&s.sportsView==='offseason'){draw(canvas,{...s,mode:'weather',condition:'sun',page:0});return;}const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+ if(!canvas)return;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  const f=s.frame||0,[accent,secondary]=schemes[s.palette]||schemes.cosmic;
  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}
  function px(x,y,color){rect(x,y,1,1,color);}
@@ -67,18 +67,30 @@ function draw(canvas,s){
   const r=f%16/3;for(let i=0;i<8;i++){const a=i*Math.PI/4;px(40+Math.cos(a)*r,12+Math.sin(a)*r,['#ff899c','#ffe483','#70dfff'][i%3]);}if(f%24<12)px(59,6,'#ffabdc');
  }else if(s.mode==='sports'){
   const league=s.league||'NBA',teams=sportsTeams[league],idx=Number(s.team)||0,team=teams[idx],opponent=teams[(idx+1)%teams.length],view=s.sportsView||'game';
-  const step=Math.floor(f/40)%4,base=league==='NBA'?[98,96]:league==='MLB'?[3,2]:[21,17],score=view==='final'?(league==='NBA'?[108,102]:league==='MLB'?[5,3]:[28,24]):[base[0]+(league==='NBA'?step*2:league==='MLB'?Math.floor(step/2):step>1?3:0),base[1]];
-  header(league+' DEMO');txt(team[0],3,9,team[2]);txt(opponent[0],44,9,opponent[2]);txt('VS',28,9,'#8196af');
-  if(view==='next'){centered('SAT 7:30PM',17,'#fff');footer('SAMPLE MATCHUP');}
-  else {txt(score[0],2,15,'#fff',2);txt(score[1],40,15,'#fff',2);const seconds=138-Math.floor(f/8)%120;const clock=String(Math.floor(seconds/60))+':'+String(seconds%60).padStart(2,'0');footer(view==='final'?'FINAL':league==='MLB'?'TOP 7 - 1 OUT':'Q4 '+clock);}
-  if(view==='game'){
-   const y=18+Math.round(Math.sin(f/3)*2);
-   if(league==='NBA'){circle(32,y,2,'#ffad52');line(30,y,34,y,'#94562f');line(32,y-2,32,y+2,'#94562f');}
-   else if(league==='MLB'){circle(32,y,2,'#e9efff');px(31,y,'#f07480');px(33,y,'#f07480');}
-   else {rect(29,y,6,2,'#d79765');rect(30,y-1,4,4,'#d79765');line(31,y,33,y,'#fff0d5');}
+  // Discrete reported snapshots, including a stopped clock; never extrapolate game time.
+  const step=Math.min(s.sportsSnapshot||0,3);
+  const snapshots={NBA:[[98,96,'Q4 2:18'],[100,96,'Q4 2:11'],[100,96,'Q4 2:11'],[100,99,'Q4 1:59']],MLB:[[3,2,'TOP 7 1 OUT'],[3,2,'TOP 7 2 OUT'],[4,2,'TOP 7 2 OUT'],[4,2,'BOT 7 0 OUT']],NFL:[[21,17,'Q4 2:18'],[21,17,'Q4 2:04'],[21,17,'Q4 2:04'],[24,17,'Q4 1:58']]};
+  if(view==='offseason'){
+   header(league+' OFFSEASON');
+   if(Math.floor(f/64)%2===0){centered(team[0],10,team[2],2);footer({NBA:'48-34 RECORD',MLB:'92-70 RECORD',NFL:'11-6 RECORD'}[league]);}
+   else {centered('NEXT SEASON',11,team[2]);centered('DATE TBA',19,'#fff');rect(4,30,56,1,team[2]);}
+   return;
   }
-
+  // Two team columns: color strips, large scores, and a shared game-status line.
+  rect(0,0,31,7,team[2]+'30');rect(33,0,31,7,opponent[2]+'30');
+  rect(0,0,2,7,team[2]);rect(62,0,2,7,opponent[2]);
+  txt(team[0],Math.floor((31-(team[0].length*4-1))/2),1,team[2]);
+  txt(opponent[0],33+Math.floor((31-(opponent[0].length*4-1))/2),1,opponent[2]);
+  if(view==='next'){centered('SAT 7:30PM',12,'#fff');footer('NEXT MATCHUP');}
+  else {
+   const score=view==='final'?{NBA:[108,102,'FINAL'],MLB:[5,3,'FINAL'],NFL:[28,24,'FINAL']}[league]:snapshots[league][step];
+   line(31,10,31,20,'#273a50');
+   txt(score[0],Math.floor((31-(String(score[0]).length*4-1)*2)/2),10,'#ffffff',2);
+   txt(score[1],33+Math.floor((31-(String(score[1]).length*4-1)*2)/2),10,'#ffffff',2);
+   rect(0,24,64,8,'#152437');centered(score[2],26,'#cbd9e7');
+  }
  }
+
 }
 return {draw,samples,sportsTeams};
 })();
