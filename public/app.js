@@ -12,7 +12,7 @@
 
   // ------------------------------------------------------------ small canvases around the page
   // [canvas id, state] - each one animates on its own.
-  const HERO = [['sanjuan', 'sunrise'], ['anchorage', 'snow'], ['phoenix', 'sun'], ['nyc', 'night'], ['wichita', 'storm'], ['vegas', 'sunset'], ['anchorage', 'night']];
+  const HERO = [['anchorage', 'snow'], ['honolulu', 'sunrise'], ['phoenix', 'sun'], ['nyc', 'night'], ['wichita', 'storm'], ['vegas', 'sunset'], ['anchorage', 'night']];
   const minis = [...document.querySelectorAll('canvas[data-place]')];
   function drawStatic(t, palette) {
     const heroIdx = Math.floor(t / 6) % HERO.length, heroT = t % 6;
@@ -40,20 +40,20 @@
 
   // Weather
   const SLIDES = [
-    ['sanjuan', 'sunrise', 0, 'Sunrise on the coast · San Juan, PR'],
-    ['phoenix', 'sun', 0, 'Desert sun · Phoenix, AZ'],
     ['anchorage', 'snow', 0, 'Snowfall · Anchorage, AK'],
+    ['phoenix', 'sun', 0, 'Desert sun · Phoenix, AZ'],
+    ['honolulu', 'sunrise', 0, 'Sunrise on the coast · Honolulu, HI'],
     ['nyc', 'rain', 0, 'Rain in the city · New York, NY'],
     ['wichita', 'storm', 0, 'Prairie thunderstorm · Wichita, KS'],
     ['vegas', 'sunset', 0, 'Desert sunset · Las Vegas, NV'],
     ['anchorage', 'night', 0, 'Northern lights · Anchorage, AK'],
     ['chicago', 'fog', 0, 'Morning fog · Chicago, IL'],
     ['honolulu', 'cloudy', 0, 'Clouds over the beach · Honolulu, HI'],
-    ['sanjuan', 'sun', 1, 'Feels like, humidity & wind'],
+    ['honolulu', 'sun', 1, 'Feels like, humidity & wind'],
     ['nyc', 'rain', 2, 'Rain chances, next four hours'],
     ['denver', 'sun', 3, 'Today’s high & low']
   ];
-  const W = { slide: 0, place: 'sanjuan', condition: 'sunrise', page: 0, sceneAt: 0, pageAt: 0, cycleAt: 0, view: 'tour' };
+  const W = { slide: 0, place: 'anchorage', condition: 'snow', page: 0, sceneAt: 0, pageAt: 0, cycleAt: 0, view: 'tour' };
   const placeSel = el('weather-place'), condSel = el('weather-condition'), viewSel = el('weather-page');
   placeSel.replaceChildren(...Object.entries(M.PLACES).map(([k, p]) => new Option(`${p.label} · ${M.SCENES[p.scene]}`, k)));
   condSel.replaceChildren(...Object.entries(M.CONDITIONS).map(([k, v]) => new Option(v, k)));

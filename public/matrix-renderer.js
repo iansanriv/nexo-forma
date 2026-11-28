@@ -109,7 +109,6 @@ window.NexoMatrix = (() => {
   // ---------------------------------------------------------------- places + samples
   // On the real display the owner's location chooses the scenery pack.
   const PLACES = {
-    sanjuan:   { label: 'San Juan, Puerto Rico', tag: 'SAN JUAN PR',  scene: 'tropical' },
     miami:     { label: 'Miami, Florida',       tag: 'MIAMI FL',     scene: 'tropical' },
     honolulu:  { label: 'Honolulu, Hawaii',     tag: 'HONOLULU HI',  scene: 'tropical' },
     anchorage: { label: 'Anchorage, Alaska',    tag: 'ANCHORAGE AK', scene: 'north' },
@@ -129,7 +128,7 @@ window.NexoMatrix = (() => {
   const WIND = { sunrise: 4, sun: 7, cloudy: 10, rain: 12, storm: 22, snow: 9, fog: 2, sunset: 6, night: 3 };
   const RAIN = { sunrise: [5, 15, 20, 10], sun: [5, 0, 0, 10], cloudy: [20, 30, 25, 15], rain: [85, 70, 50, 30], storm: [95, 90, 65, 40], snow: [80, 85, 60, 35], fog: [10, 10, 5, 0], sunset: [10, 5, 0, 0], night: [0, 5, 10, 5] };
   function sample(place, cond) {
-    const scene = (PLACES[place] || PLACES.sanjuan).scene;
+    const scene = (PLACES[place] || PLACES.anchorage).scene;
     const temp = cond === 'snow' ? Math.min(BASE[scene] - 12, 29) : BASE[scene] + (DELTA[cond] || 0);
     const hum = scene === 'desert' ? Math.round(HUMID[cond] * 0.45) : HUMID[cond];
     const feels = temp + (temp > 80 ? Math.round(hum / 25) : temp < 40 ? -Math.round(WIND[cond] / 2) : 1);
@@ -154,7 +153,7 @@ window.NexoMatrix = (() => {
 
   function weather(P, s) {
     const t = s.t || 0, cond = LIGHT[s.condition] ? s.condition : 'sun', L = LIGHT[cond];
-    const place = PLACES[s.place] ? s.place : 'sanjuan', scene = PLACES[place].scene;
+    const place = PLACES[s.place] ? s.place : 'anchorage', scene = PLACES[place].scene;
     const sceneT = s.sceneT ?? t, page = s.page || 0, pageT = s.pageT ?? t;
     const w = sample(place, cond), [accent, secondary] = s.colors;
     const night = cond === 'night', wet = cond === 'rain' || cond === 'storm';
