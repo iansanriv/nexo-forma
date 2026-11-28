@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "deskworks-website",
+  "name": "nexo-forma",
   "main": "vinext/server/fetch-handler",
   "compatibility_date": "2026-10-17",
   "compatibility_flags": ["nodejs_compat"],
