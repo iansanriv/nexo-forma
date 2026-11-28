@@ -1,10 +1,8 @@
-# Nexo Forma store
+# Deskworks store
 
-Nexo Forma is a 3D-printed design and electronics brand with information displays,
-lamps, controller holders, and practical accessories. The collection presentation
-and Park Display configurator live in `public/`; the existing commerce foundation
-runs through Vinext API routes. New collection illustrations are labeled concepts,
-not finished products or confirmed inventory.
+Deskworks is a server-backed Cloudflare Worker for the Park Display prototype.
+The original presentation site and browser-local configurator are preserved in
+`public/`; the commerce foundation runs through Vinext API routes.
 
 ## Current state
 
@@ -19,12 +17,16 @@ not finished products or confirmed inventory.
 
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
+- `SHIPPO_API_TOKEN`
 - `STORE_CURRENCY` (normally `usd`)
 - `SHIPPING_CENTS`
 
-Do not place real secret values in source control. Configure them through the
-Site's runtime environment settings. Stripe should remain in test mode until an
+Do not place real secret values in source control. Configure them as encrypted
+Cloudflare Worker secrets. Stripe and Shippo should remain in test mode until an
 end-to-end order, webhook, inventory release, and refund workflow has passed.
+
+Shipping-label purchase remains disabled until the ship-from street address,
+phone number, measured parcel dimensions, and final parcel weight are known.
 
 ## Commerce flow
 

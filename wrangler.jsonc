@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "deskworks-website",
+  "main": "vinext/server/fetch-handler",
+  "compatibility_date": "2026-10-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "dist/client",
+    "not_found_handling": "none",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "deskworks-db",
+      "database_id": "7bdd4b8d-1d19-47c1-b31c-ff7839fc6b48",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    "STORE_CURRENCY": "usd",
+    "SHIPPING_CENTS": "0"
+  }
+}
