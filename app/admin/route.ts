@@ -1,0 +1,90 @@
+import { env } from "cloudflare:workers";
+
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex",
+  "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'" };
+
+async function authorized(request: Request) {
+  if (!env.ADMIN_PASSWORD) return false;
+  const expected = "Basic " + btoa(String.fromCharCode(...new TextEncoder().encode("admin:" + env.ADMIN_PASSWORD)));
+  const digest = (value: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const [actual, wanted] = await Promise.all([digest(request.headers.get("authorization") || ""), digest(expected)]);
+  let difference = 0;
+  const bytes = new Uint8Array(wanted);
+  new Uint8Array(actual).forEach((byte, i) => { difference |= byte ^ bytes[i]; });
+  return difference === 0;
+}
+const deny = () => new Response("Store administrator login required.", { status: 401, headers: { ...headers, "WWW-Authenticate": 'Basic realm="Nexo Forma Store Admin", charset="UTF-8"' } });
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
+const page = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexo Forma Admin</title><link rel="stylesheet" href="/store-admin.css"><script src="/store-admin.js" defer></script><main><a href="/shop">View shop</a><h1>Store admin</h1><p id="status" role="status"></p><section><h2>Products</h2><form id="product"><label>Product <select name="id"><option value="">New product</option></select></label><label>Name <input name="name" required maxlength="100"></label><label>Description <textarea name="description" maxlength="2000"></textarea></label><label>Listing status <select name="status"><option value="preview">Preview</option><option value="active">Active</option><option value="hidden">Hidden</option></select></label><label>Option name <input name="variant" required maxlength="80" value="Standard"></label><label>Price in USD <input name="price" type="number" min="0" max="10000" step="0.01" required value="0"></label><label>Available stock adjustment <input name="stockDelta" type="number" step="1" min="-10000" max="10000" required value="0"></label><p id="stock"></p><label>Product photo (JPEG, PNG or WebP, up to 500 KB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><img id="photo" hidden alt="Current product photo"><button>Save product</button></form></section><section><h2>Recent orders</h2><div id="orders"></div></section></main></html>';
+
+export async function GET(request: Request) {
+  if (!await authorized(request)) return deny();
+  if (new URL(request.url).searchParams.get("data") !== "1") {
+    return new Response(page, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
+  }
+  if (!env.DB) return json({ error: "Database unavailable." }, 503);
+  const [products, variants, orders, items] = await env.DB.batch([
+    env.DB.prepare("SELECT id,name,description,status,image_key FROM products ORDER BY name"),
+    env.DB.prepare("SELECT id,product_id,name,price_cents,stock FROM product_variants ORDER BY created_at,id"),
+    env.DB.prepare("SELECT id,status,amount_total,currency,created_at,customer_email,fulfillment_method,shipping_address_json FROM orders ORDER BY created_at DESC LIMIT 50"),
+    env.DB.prepare("SELECT order_id,product_name,variant_name,quantity FROM order_items WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 50)"),
+  ]);
+  return json({ products: products.results, variants: variants.results, orders: orders.results, items: items.results });
+}
+
+export async function POST(request: Request) {
+  if (!await authorized(request)) return deny();
+  if (request.headers.get("origin") !== new URL(request.url).origin || request.headers.get("x-store-admin") !== "1") return json({ error: "Invalid request origin." }, 403);
+  const db = env.DB;
+  if (!db) return json({ error: "Database unavailable." }, 503);
+  if (Number(request.headers.get("content-length") || 0) > 525000) return json({ error: "Photo is too large." }, 413);
+  const form = await request.formData().catch(() => null);
+  if (!form) return json({ error: "Invalid product form." }, 400);
+  const field = (key: string) => String(form.get(key) || "").trim();
+  const existingId = field("id"), name = field("name"), description = field("description");
+  const status = field("status"), variant = field("variant"), price = field("price");
+  const priceCents = Math.round(Number(price) * 100), delta = Number(field("stockDelta"));
+  if (!name || name.length > 100 || description.length > 2000 || !variant || variant.length > 80 ||
+      !["preview", "active", "hidden"].includes(status) || !/^\d{1,5}(\.\d{1,2})?$/.test(price) ||
+      priceCents > 1000000 || !Number.isInteger(delta) || Math.abs(delta) > 10000 ||
+      (!existingId && delta < 0) || (status === "active" && priceCents === 0)) {
+    return json({ error: "Check the product fields. Active products need a positive price." }, 400);
+  }
+
+  const id = existingId || crypto.randomUUID();
+  const previous = existingId ? await db.prepare("SELECT image_key FROM products WHERE id=?").bind(id).first<{ image_key: string | null }>() : null;
+  if (existingId && !previous) return json({ error: "Product was not found." }, 404);
+  const current = await db.prepare("SELECT id,stock FROM product_variants WHERE product_id=? ORDER BY created_at,id LIMIT 1").bind(id).first<{ id: string; stock: number }>();
+  if ((current?.stock || 0) + delta < 0) return json({ error: "That adjustment would make available stock negative." }, 409);
+
+  let image = previous?.image_key || null;
+  const queries: D1PreparedStatement[] = [];
+  const photo = form.get("photo");
+  if (photo instanceof File && photo.size) {
+    if (photo.size > 500000) return json({ error: "Use a photo under 500 KB." }, 400);
+    const buffer = await photo.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const begins = (signature: number[], offset = 0) => signature.every((value, i) => bytes[offset + i] === value);
+    const mime = begins([255,216,255]) ? "image/jpeg" :
+      begins([137,80,78,71,13,10,26,10]) ? "image/png" :
+      begins([82,73,70,70]) && begins([87,69,66,80],8) ? "image/webp" : null;
+    if (!mime) return json({ error: "Upload a JPEG, PNG, or WebP photo." }, 400);
+    image = "photo-" + crypto.randomUUID();
+    queries.push(db.prepare("INSERT INTO product_photos (id,mime,bytes) VALUES (?,?,?)").bind(image, mime, buffer));
+    if (previous?.image_key?.startsWith("photo-")) queries.push(db.prepare("DELETE FROM product_photos WHERE id=?").bind(previous.image_key));
+  }
+  queries.push(previous
+    ? db.prepare("UPDATE products SET name=?,description=?,status=?,image_key=? WHERE id=?").bind(name,description,status,image,id)
+    : db.prepare("INSERT INTO products (id,slug,name,description,status,image_key,created_at) VALUES (?,?,?,?,?,?,?)").bind(id,id,name,description,status,image,Date.now()));
+  queries.push(current
+    ? db.prepare("UPDATE product_variants SET name=?,price_cents=?,stock=stock+? WHERE id=?").bind(variant,priceCents,delta,current.id)
+    : db.prepare("INSERT INTO product_variants (id,product_id,name,price_cents,stock,active,created_at) VALUES (?,?,?,?,?,1,?)").bind(crypto.randomUUID(),id,variant,priceCents,delta,Date.now()));
+  try {
+    await db.batch(queries);
+  } catch (error) {
+    console.error("Admin product save failed", error);
+    return json({ error: "Save failed. Reload the inventory and try again." }, 409);
+  }
+  return json({ id });
+}
