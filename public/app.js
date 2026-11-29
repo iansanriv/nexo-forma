@@ -55,7 +55,7 @@
   ];
   const W = { slide: 0, place: 'anchorage', condition: 'snow', page: 0, sceneAt: 0, pageAt: 0, cycleAt: 0, view: 'tour' };
   const placeSel = el('weather-place'), condSel = el('weather-condition'), viewSel = el('weather-page');
-  placeSel.replaceChildren(...Object.entries(M.PLACES).map(([k, p]) => new Option(`${p.label} · ${M.SCENES[p.scene]}`, k)));
+  placeSel.replaceChildren(...Object.entries(M.PLACES).map(([k, p]) => new Option(`${p.label} · ${p.coast || M.SCENES[p.scene]}`, k)));
   condSel.replaceChildren(...Object.entries(M.CONDITIONS).map(([k, v]) => new Option(v, k)));
   function syncWeatherControls() { placeSel.value = W.place; condSel.value = W.condition; }
   function showSlide(i) {
@@ -126,7 +126,7 @@
 
   // ------------------------------------------------------------ tabs + copy
   const COPY = {
-    weather: ['A forecast that feels like home.', 'Sunrise on the Caribbean, snowfall in Alaska, desert sun in Arizona. The scenery follows where the display lives, and the live weather plays on top.'],
+    weather: ['A forecast that feels like home.', 'Explore sample weather on the Pacific coast of Hawaii, in snowy Alaska, and under the Arizona sun.'],
     park: ['Count down. Then go.', 'One program for the whole trip. Before your visit it counts the days with fireworks and a spinning Ferris wheel. On park day it switches to ride waits, each with its own little animated scene.'],
     sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.']
   };
@@ -169,7 +169,7 @@
     const canvas = el('led-canvas'); let text = '';
     if (mode === 'weather') {
       const s = M.sample(W.place, W.condition), p = M.PLACES[W.place];
-      text = `Weather for ${p.label}, ${M.SCENES[p.scene]} scenery. ${M.CONDITIONS[W.condition]}, ${s.temp} degrees. ${['Current conditions', 'Feels like, humidity and wind', 'Rain chances for the next four hours', 'Today’s high and low'][W.page]}. Sample data.`;
+      text = `Weather for ${p.label}, ${p.coast || M.SCENES[p.scene]} scenery. ${M.CONDITIONS[W.condition]}, ${s.temp} degrees. ${['Current conditions', 'Feels like, humidity and wind', 'Rain chances for the next four hours', 'Today’s high and low'][W.page]}. Sample data.`;
     } else if (mode === 'park') {
       const v = parkView(), ms = msLeft();
       text = v === 'countdown' ? (ms == null ? 'Choose a date to start the countdown.' : `${Math.max(1, Math.ceil(ms / 86400000))} days until park day.`) : `${M.RIDES[P.ride]}: ${P.waits[P.ride]} minute sample wait.`;

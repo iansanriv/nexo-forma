@@ -22,6 +22,10 @@ export async function POST(request: Request) {
   if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) {
     return jsonError("Checkout is not available yet.", 503);
   }
+  if (new URL(request.url).hostname === "nexo-forma-checkout-sandbox.sanchezriveraian.workers.dev" &&
+      !/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY)) {
+    return jsonError("Sandbox checkout requires a Stripe test key.", 503);
+  }
   if (!env.DB) return jsonError("The product database is unavailable.", 503);
   let body: CheckoutBody;
   try { body = await request.json<CheckoutBody>(); } catch { return jsonError("Invalid checkout request."); }
@@ -57,6 +61,7 @@ export async function POST(request: Request) {
     const origin = new URL(request.url).origin;
     const params = new URLSearchParams({
       mode: "payment",
+      "allowed_payment_method_types[0]": "card",
       success_url: `${origin}/shop?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/shop?checkout=canceled`,
       client_reference_id: orderId,
@@ -66,7 +71,7 @@ export async function POST(request: Request) {
       "line_items[0][price_data][currency]": env.STORE_CURRENCY || "usd",
       "line_items[0][price_data][unit_amount]": String(row.price_cents),
       "line_items[0][price_data][product_data][name]": `${row.product_name} — ${row.variant_name}`,
-      expires_at: String(Math.floor(Date.now() / 1000) + 1800),
+      expires_at: String(Math.floor(Date.now() / 1000) + 1860),
     });
     if (fulfillment === "shipping") params.set("shipping_address_collection[allowed_countries][0]", "US");
     const session = await stripeRequest("checkout/sessions", params);

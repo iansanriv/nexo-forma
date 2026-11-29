@@ -109,8 +109,8 @@ window.NexoMatrix = (() => {
   // ---------------------------------------------------------------- places + samples
   // On the real display the owner's location chooses the scenery pack.
   const PLACES = {
-    miami:     { label: 'Miami, Florida',       tag: 'MIAMI FL',     scene: 'tropical' },
-    honolulu:  { label: 'Honolulu, Hawaii',     tag: 'HONOLULU HI',  scene: 'tropical' },
+    miami:     { label: 'Miami, Florida', coast: 'Atlantic coast',       tag: 'MIAMI FL',     scene: 'tropical' },
+    honolulu:  { label: 'Honolulu, Hawaii', coast: 'Pacific coast',     tag: 'HONOLULU HI',  scene: 'tropical' },
     anchorage: { label: 'Anchorage, Alaska',    tag: 'ANCHORAGE AK', scene: 'north' },
     denver:    { label: 'Denver, Colorado',     tag: 'DENVER CO',    scene: 'north' },
     phoenix:   { label: 'Phoenix, Arizona',     tag: 'PHOENIX AZ',   scene: 'desert' },
@@ -119,7 +119,7 @@ window.NexoMatrix = (() => {
     chicago:   { label: 'Chicago, Illinois',    tag: 'CHICAGO IL',   scene: 'city' },
     wichita:   { label: 'Wichita, Kansas',      tag: 'WICHITA KS',   scene: 'country' }
   };
-  const SCENES = { tropical: 'Caribbean coast', north: 'Snowy mountains', desert: 'Desert', city: 'City skyline', country: 'Countryside' };
+  const SCENES = { tropical: 'Palm-lined coast', north: 'Snowy mountains', desert: 'Desert', city: 'City skyline', country: 'Countryside' };
   const CONDITIONS = { sunrise: 'Sunrise', sun: 'Sunny', cloudy: 'Cloudy', rain: 'Rain showers', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog', sunset: 'Sunset', night: 'Clear night' };
   const LABEL = { sunrise: 'SUNRISE', sun: 'SUNNY', cloudy: 'CLOUDY', rain: 'SHOWERS', storm: 'T-STORM', snow: 'SNOW', fog: 'FOG', sunset: 'SUNSET', night: 'CLEAR' };
   const BASE = { tropical: 84, north: 26, desert: 94, city: 58, country: 66 };
