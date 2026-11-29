@@ -17,7 +17,66 @@ async function authorized(request: Request) {
 }
 const deny = () => new Response("Store administrator login required.", { status: 401, headers: { ...headers, "WWW-Authenticate": 'Basic realm="Nexo Forma Store Admin", charset="UTF-8"' } });
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
-const page = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexo Forma Admin</title><link rel="stylesheet" href="/store-admin.css"><script src="/store-admin.js?v=shipping-1" defer></script><main><a href="/shop">View shop</a><h1>Store admin</h1><p id="status" role="status"></p><section><h2>Products</h2><form id="product"><label>Product <select name="id"><option value="">New product</option></select></label><label>Name <input name="name" required maxlength="100"></label><label>Description <textarea name="description" maxlength="2000"></textarea></label><label>Listing status <select name="status"><option value="preview">Preview</option><option value="active">Active</option><option value="hidden">Hidden</option></select></label><label>Option name <input name="variant" required maxlength="80" value="Standard"></label><label>Price in USD <input name="price" type="number" min="0" max="10000" step="0.01" required value="0"></label><label>Available stock adjustment <input name="stockDelta" type="number" step="1" min="-10000" max="10000" required value="0"></label><p id="stock"></p><label>Product photo (JPEG, PNG or WebP, up to 500 KB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><img id="photo" hidden alt="Current product photo"><button>Save product</button></form></section><section><h2>Recent orders</h2><div id="orders"></div></section></main></html>';
+const page = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Store Admin · Nexo Forma</title>
+  <link rel="stylesheet" href="/store-admin.css?v=dashboard-1">
+  <script src="/store-admin.js?v=dashboard-1" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><img src="/images/nexo-forma-logo-transparent.png" alt="" width="36" height="36"><div><strong>Nexo Forma</strong><span>Store admin</span></div></div>
+    <nav aria-label="Admin sections">
+      <button type="button" data-view="catalog" aria-controls="catalog" aria-pressed="true">Products</button>
+      <button type="button" data-view="order-panel" aria-controls="order-panel" aria-pressed="false">Orders</button>
+    </nav>
+    <a class="store-link" href="/shop">View storefront</a>
+  </aside>
+  <main>
+    <header class="page-header"><div><p class="eyebrow">NEXO FORMA</p><h1 id="view-title">Products</h1></div><p id="status" role="status"></p></header>
+    <div class="stats" aria-label="Store summary">
+      <div><span>Products</span><strong id="product-count">—</strong></div>
+      <div><span>Available units</span><strong id="stock-count">—</strong></div>
+      <div><span>Paid in recent orders</span><strong id="paid-count">—</strong></div>
+    </div>
+    <section id="catalog" class="catalog" aria-label="Products">
+      <div class="panel product-list">
+        <header><h2>Catalog</h2><button type="button" id="new-product" class="secondary">+ New product</button></header>
+        <label class="search">Search products <input id="product-search" type="search" placeholder="Find by name"></label>
+        <div id="product-list"></div>
+      </div>
+      <div class="panel editor">
+        <h2 id="editor-title">New product</h2>
+        <form id="product">
+          <input type="hidden" name="id">
+          <label>Name <input name="name" required maxlength="100"></label>
+          <label>Description <textarea name="description" maxlength="2000"></textarea></label>
+          <div class="field-grid">
+            <label>Listing status <select name="status"><option value="preview">Preview</option><option value="active">Active</option><option value="hidden">Hidden</option></select></label>
+            <label>Option name <input name="variant" required maxlength="80" value="Standard"></label>
+            <label>Price (USD) <input name="price" type="number" min="0" max="10000" step="0.01" required value="0"></label>
+            <label>Stock adjustment <input name="stockDelta" type="number" step="1" min="-10000" max="10000" required value="0"></label>
+          </div>
+          <p id="stock" class="muted"></p>
+          <div class="photo-field">
+            <img id="photo" hidden alt="Current product photo">
+            <label>Product photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WebP · Up to 500 KB</small></label>
+          </div>
+          <button class="primary">Save product</button>
+        </form>
+      </div>
+    </section>
+    <section id="order-panel" class="panel" hidden>
+      <header class="order-header"><h2>Recent orders</h2><div class="order-tools">
+        <label>Status <select id="order-filter"><option value="">All orders</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="expired">Expired</option><option value="failed">Failed</option></select></label>
+        <button type="button" id="refresh-orders" class="secondary">Refresh</button>
+      </div></header>
+      <div id="orders"></div>
+    </section>
+  </main>
+</body></html>`;
 
 export async function GET(request: Request) {
   if (!await authorized(request)) return deny();

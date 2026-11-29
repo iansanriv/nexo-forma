@@ -3,12 +3,74 @@ const form = document.getElementById('product');
 const status = document.getElementById('status');
 const ordersNode = document.getElementById('orders');
 const photo = document.getElementById('photo');
-let catalog = { products: [], variants: [] };
+const productList = document.getElementById('product-list');
+const search = document.getElementById('product-search');
+const orderFilter = document.getElementById('order-filter');
+let catalog = { products: [], variants: [], orders: [], items: [], shipments: [] };
+const usd = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'});
+
+function selectProduct(id) {
+  form.elements.id.value = id;
+  fill();
+  renderProducts();
+}
+
+function renderProducts() {
+  const query = search.value.trim().toLowerCase();
+  const matches = catalog.products.filter(product => product.name.toLowerCase().includes(query));
+  productList.replaceChildren();
+  if (!matches.length) productList.textContent = query ? 'No matching products.' : 'No products yet.';
+  for (const product of matches) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'product-row';
+    row.setAttribute('aria-pressed', String(form.elements.id.value === product.id));
+    if (product.image_key) {
+      const thumb = document.createElement('img');
+      thumb.alt = '';
+      thumb.src = '/api/assets/' + encodeURIComponent(product.image_key);
+      row.append(thumb);
+    }
+    const details = document.createElement('span');
+    const title = document.createElement('strong');
+    title.textContent = product.name;
+    const meta = document.createElement('small');
+    const variant = catalog.variants.find(item => item.product_id === product.id);
+    meta.textContent = [product.status, variant?.price_cents ? usd.format(variant.price_cents / 100) : 'No price', (variant?.stock || 0) + ' available'].join(' · ');
+    details.append(title, meta);
+    row.append(details);
+    row.addEventListener('click', () => selectProduct(product.id));
+    productList.append(row);
+  }
+}
+
+for (const button of document.querySelectorAll('[data-view]')) {
+  button.addEventListener('click', () => {
+    for (const tab of document.querySelectorAll('[data-view]')) {
+      const active = tab === button;
+      tab.setAttribute('aria-pressed', String(active));
+      document.getElementById(tab.dataset.view).hidden = !active;
+    }
+    document.getElementById('view-title').textContent = button.textContent.trim();
+  });
+}
+search.addEventListener('input', renderProducts);
+document.getElementById('new-product').addEventListener('click', () => {
+  selectProduct('');
+  form.elements.name.focus();
+});
+orderFilter.addEventListener('change', renderOrders);
+document.getElementById('refresh-orders').addEventListener('click', async () => {
+  try { await load(form.elements.id.value, false); status.textContent = 'Orders refreshed.'; }
+  catch (error) { status.textContent = error.message; }
+});
+
 
 function fill() {
   const id = form.elements.id.value;
   const product = catalog.products.find(item => item.id === id);
   const variant = catalog.variants.find(item => item.product_id === id);
+  document.getElementById('editor-title').textContent = product ? 'Edit ' + product.name : 'New product';
   form.elements.name.value = product?.name || '';
   form.elements.description.value = product?.description || '';
   form.elements.status.value = product?.status || 'preview';
@@ -22,20 +84,35 @@ function fill() {
   else photo.removeAttribute('src');
 }
 
-async function load(selected) {
+async function load(selected, refreshEditor = true) {
   const response = await fetch('/admin?data=1');
   if (!response.ok) throw new Error('Could not load store data.');
   catalog = await response.json();
-  form.elements.id.replaceChildren(new Option('New product', ''), ...catalog.products.map(item => new Option(item.name, item.id)));
-  form.elements.id.value = selected || '';
-  fill();
+  document.getElementById('product-count').textContent = catalog.products.length;
+  document.getElementById('stock-count').textContent = catalog.variants.reduce((total, item) => total + item.stock, 0);
+  document.getElementById('paid-count').textContent = catalog.orders.filter(item => item.status === 'paid').length;
+  if (refreshEditor) selectProduct(selected || '');
+  else renderProducts();
+  renderOrders();
+}
+
+function renderOrders() {
   ordersNode.replaceChildren();
-  if (!catalog.orders.length) ordersNode.textContent = 'No orders yet.';
-  for (const order of catalog.orders) {
+  const visible = catalog.orders.filter(order => !orderFilter.value || order.status === orderFilter.value);
+  if (!visible.length) ordersNode.textContent = orderFilter.value ? 'No orders with this status.' : 'No orders yet.';
+  for (const order of visible) {
     const card = document.createElement('details');
     const summary = document.createElement('summary');
     const amount = new Intl.NumberFormat('en-US', {style:'currency',currency:order.currency || 'USD'}).format(order.amount_total / 100);
-    summary.textContent = [new Date(order.created_at).toLocaleString(), order.status, amount].join(' · ');
+    const date = document.createElement('span');
+    date.textContent = new Date(order.created_at).toLocaleString();
+    const badge = document.createElement('span');
+    badge.className = 'order-badge';
+    badge.dataset.state = order.status;
+    badge.textContent = order.status;
+    const total = document.createElement('strong');
+    total.textContent = amount;
+    summary.append(date, badge, total);
     card.append(summary);
     const lines = [order.id, order.customer_email, order.fulfillment_method,
       ...catalog.items.filter(item => item.order_id === order.id).map(item => item.quantity + ' × ' + item.product_name + ' · ' + item.variant_name)];
@@ -56,7 +133,6 @@ async function load(selected) {
   }
 }
 
-form.elements.id.addEventListener('change', fill);
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const button = form.querySelector('button');
