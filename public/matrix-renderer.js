@@ -557,23 +557,25 @@ window.NexoMatrix = (() => {
   }
 
   function park(P, s) {
-    const t = s.t || 0, [accent, secondary] = s.colors, view = s.parkView || 'countdown';
-    P.rect(0, 0, W, H, '#060c1d');
+    const t = s.t || 0, accent = mix(s.colors[0], '#ffbd5f', .78), secondary = '#ffdf99', view = s.parkView || 'countdown';
+    P.rect(0, 0, W, H, '#250f30');
     if (view === 'countdown') {
       const rem = s.msLeft;
       if (rem == null || !isFinite(rem) || rem < 0) {
-        P.rect(0, 0, W, 7, '#12203a'); P.center('PARK DAY', 1, accent);
+        P.rect(0, 0, W, 7, '#462044'); P.center('PARK DAY', 1, accent);
         P.center('PICK A DATE', 13, '#ffffff'); P.center('TO START', 20, secondary); return;
       }
       const days = Math.floor(rem / 86400000), hrs = Math.floor(rem / 3600000) % 24, min = Math.floor(rem / 60000) % 60, sec = Math.floor(rem / 1000) % 60;
       const cal = Math.ceil(rem / 86400000) || 1, milestone = [100, 50, 30, 14, 7, 3, 2, 1].includes(cal);
       const sub = Math.floor(t / 7) % 2;
+      // Marquee bulbs anchor the countdown and ride board in a carnival palette.
+      for (let x = 2; x < 64; x += 4) P.px(x, 31, '#ffbd5f', .45 + .5 * Math.sin(t * 3 + x) ** 2);
       // shared sky
       for (let i = 0; i < 16; i++) P.px(rnd(i) * W, 1 + rnd(i + 30) * 18, '#9fb2ff', .15 + .35 * (.5 + .5 * Math.sin(t * 2 + i)));
       if (sub === 0) {
         fireworks(P, t, milestone ? 2.4 : 1.3, [16, 0, 48, 18]);
         ferris(P, t, 50, 15, 9);
-        P.rect(0, 0, 36, 7, '#12203a', .9);
+        P.rect(0, 0, 36, 7, '#462044', .9);
         const title = cal === 1 ? 'TOMORROW!' : 'PARK DAY IN';
         P.text(title, 2, 1, accent);
         const n = String(Math.min(cal, 9999));
@@ -583,7 +585,7 @@ window.NexoMatrix = (() => {
         const pulse = .5 + .5 * Math.sin(t * 3);
         P.px(2 + P.bigW(n) + 2, 10, '#fff6c0', pulse); P.px(2 + P.bigW(n) + 3, 11, '#fff6c0', pulse * .5);
       } else {
-        P.rect(0, 0, W, 7, '#12203a');
+        P.rect(0, 0, W, 7, '#462044');
         P.center(days > 0 ? (days + ' DAYS  +') : 'FINAL HOURS', 1, accent);
         const str = [hrs, min, sec].map(v => String(v).padStart(2, '0')).join(':');
         const pr = rem + 1000, ph = Math.floor(pr / 3600000) % 24, pm = Math.floor(pr / 60000) % 60, ps = Math.floor(pr / 1000) % 60;
@@ -600,9 +602,9 @@ window.NexoMatrix = (() => {
     const idx = s.ride || 0, ride = RIDES[idx % RIDES.length], rideT = s.rideT ?? t, waits = s.waits || [35, 20, 45, 25], prev = s.prevWaits || waits;
     const cur = waits[idx], before = prev[idx], ch = s.changeT ?? 99;
     P.clip(36, 7, 28, 18, () => ride.scene(P, t, 36, 7));
-    P.rect(35, 7, 1, 18, '#060c1d');
+    P.rect(35, 7, 1, 18, '#250f30');
     // header
-    P.rect(0, 0, W, 7, '#12203a'); P.rect(0, 0, 2, 7, ride.color);
+    P.rect(0, 0, W, 7, '#462044'); P.rect(0, 0, 2, 7, ride.color);
     const nw = P.textW(ride.name);
     if (nw <= 59) P.text(ride.name, 4, 1, '#ffffff');
     else P.clip(4, 0, 60, 7, () => { const o = wrap(rideT * 12, nw + 16); P.text(ride.name, 4 - o, 1, '#ffffff'); P.text(ride.name, 4 - o + nw + 16, 1, '#ffffff'); });
@@ -618,7 +620,7 @@ window.NexoMatrix = (() => {
     // dots: which ride of the list
     RIDES.forEach((r, i) => P.rect(20 + i * 3, 21, 2, 1, i === idx ? r.color : '#33445e'));
     // ticker
-    P.rect(0, 25, W, 7, '#0b1426');
+    P.rect(0, 25, W, 7, '#3a1838');
     let best = 0; waits.forEach((v, i) => { if (v < waits[best]) best = i; });
     const tick = 'SHORTEST NOW: ' + RIDES[best].name + ' ' + waits[best] + ' MIN  *  PARK OPEN 9AM-10PM  *  ';
     const tw = P.textW(tick) + 4, o = wrap(t * 13, tw);
@@ -626,7 +628,7 @@ window.NexoMatrix = (() => {
     // wipe in on ride change
     if (rideT < .55) {
       const wx = Math.round(ease(rideT / .55) * W);
-      P.rect(wx, 0, W - wx, H, '#060c1d');
+      P.rect(wx, 0, W - wx, H, '#250f30');
       for (let y = 0; y < H; y++) P.px(wx, y, ride.color, rnd(y + Math.floor(t * 20)) > .5 ? 1 : .35);
     }
   }
@@ -775,7 +777,8 @@ window.NexoMatrix = (() => {
     const t = s.t || 0, [accent, secondary] = s.colors;
     const league = s.league || 'NBA', teams = sportsTeams[league], idx = Number(s.team) || 0, team = teams[idx], opp = teams[(idx + 1) % teams.length], view = s.sportsView || 'game';
     const [ab, , col, col2, nick] = team, teamT = s.sportsTeamT ?? 99;
-    P.rect(0, 0, W, H, '#060c1d');
+    P.rect(0, 0, W, H, '#091c19');
+    for (let y = 8; y < 32; y += 4) P.rect(0, y, W, 2, '#194738', .38);
 
     // Team intro: plays when the owner picks a team.
     if (teamT < 2.8) {
@@ -803,7 +806,7 @@ window.NexoMatrix = (() => {
       P.center('SAT 7:30PM', 10, '#ffffff');
       const vs = 'VS ' + opp[0], vx = Math.floor((W - P.textW(vs)) / 2);
       P.text('VS', vx, 17, '#8fa3bd'); P.text(opp[0], vx + 12, 17, opp[2]);
-      P.rect(0, 25, W, 7, '#0f1d30');
+      P.rect(0, 25, W, 7, '#102a22');
       const tick = 'GAME DAY IN 2 DAYS  *  ' + nick + ' VS ' + opp[4] + '  *  ', tw = P.textW(tick) + 4, o = wrap(t * 13, tw);
       P.text(tick, 2 - o, 26, col); P.text(tick, 2 - o + tw, 26, col);
       return;
@@ -828,7 +831,7 @@ window.NexoMatrix = (() => {
       P.line(38, 8, 38, 30, '#1c2a3d');
       P.clip(39, 7, 25, 19, () => diamond(P, t, snap, col));
       // inning + count
-      P.rect(0, 28, 37, 4, '#060c1d');
+      P.rect(0, 28, 37, 4, '#102a22');
       const inn = view === 'final' ? 'FINAL' : (snap.top ? '^' : 'v') + snap.inn;
       P.text(inn, 40, 1 + 26, view === 'final' ? '#ffffff' : col);
       if (view !== 'final') {
@@ -846,12 +849,12 @@ window.NexoMatrix = (() => {
         P.text(tm[0], x0 + Math.floor((31 - P.textW(tm[0])) / 2), 20, me ? tm[2] : mix(tm[2], '#5d6b7d', .5));
       };
       half(0, team, snap.s[0], before.s[0], true); half(33, opp, snap.s[1], before.s[1], false);
-      P.line(32, 9, 32, 23, '#1c2a3d');
+      P.rect(31, 8, 2, 17, '#427a65');
       if (snap.s[0] > snap.s[1]) for (let i = 0; i < 3; i++) P.px(2 + wrap(t * 9 + i * 10, 27), 9 + (i % 2) * 14, col2, .6);
-      P.rect(0, 25, W, 7, '#0f1d30');
+      P.rect(0, 25, W, 7, '#102a22');
       if (view === 'game') { P.disc(3, 28, 1, '#ff3b3b', .55 + .45 * Math.sin(t * 4)); P.text(snap.st, 7, 26, '#cbd9e7'); }
       else P.center(snap.st, 26, '#cbd9e7');
-      if (view === 'game' && theirs > 0 && ch < 4) { const pop = opp[0] + ' +' + theirs; P.rect(W - P.textW(pop) - 3, 25, P.textW(pop) + 3, 7, '#0f1d30'); P.text(pop, W - 1 - P.textW(pop), 26, opp[2], Math.min(1, (4 - ch) * 2)); }
+      if (view === 'game' && theirs > 0 && ch < 4) { const pop = opp[0] + ' +' + theirs; P.rect(W - P.textW(pop) - 3, 25, P.textW(pop) + 3, 7, '#102a22'); P.text(pop, W - 1 - P.textW(pop), 26, opp[2], Math.min(1, (4 - ch) * 2)); }
     }
     if (won) confetti(P, t, t * .3, [col, col2, '#ffffff'], .55, 18);
 

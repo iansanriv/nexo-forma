@@ -53,3 +53,16 @@
 .setup-guide li,.setup-guide p{line-height:1.65}
 .setup-guide li+li{margin-top:.7rem}
 .setup-guide a{text-decoration:underline}
+
+/* Each program is visible in the hero and opens its own interactive view. */
+.hero-displays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-self:center;min-width:0}
+.hero-display{display:block;min-width:0;border-radius:16px;padding:12px;text-decoration:none;color:#152836}
+.hero-display:hover .hero-display-label{text-decoration:underline}
+.hero-display-label{display:block;font-weight:750;margin-bottom:8px;line-height:1.2}
+.hero-display-label small{display:block;font-weight:500;margin-top:3px;font-size:.73rem}
+.hero-weather{grid-column:1/-1;background:#cce6ed}
+.hero-weather .matrix-surface{width:min(100%,24rem);margin:auto}
+.hero-park,.home .product-art.park-card{background:#f8dbeb}
+.hero-sports,.home .product-art.sports-card{background:#d9efdf}
+.hero-displays .matrix-surface{box-shadow:0 0 0 1px #152836}
+@media(max-width:480px){.hero-displays{gap:8px}.hero-display{padding:8px}.hero-display-label{font-size:.85rem}.hero-display-label small{font-size:.68rem}}

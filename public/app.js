@@ -15,22 +15,30 @@
   const HERO = [['anchorage', 'snow'], ['honolulu', 'sunrise'], ['phoenix', 'sun'], ['nyc', 'night'], ['wichita', 'storm'], ['vegas', 'sunset'], ['anchorage', 'night']];
   const minis = [...document.querySelectorAll('canvas[data-place]')];
   function drawStatic(t, palette) {
-    const heroIdx = Math.floor(t / 6) % HERO.length, heroT = t % 6;
-    M.draw(el('hero-matrix'), { mode: 'weather', place: HERO[heroIdx][0], condition: HERO[heroIdx][1], t, sceneT: heroT + 3, page: 0, palette, now: new Date() });
+    const once = canvas => {
+      if (!canvas || (painted.has(canvas) && !visible.has(canvas))) return false;
+      painted.add(canvas);
+      return true;
+    };
+    const heroIdx = Math.floor(t / 6) % HERO.length;
+    if (once(el('hero-matrix'))) M.draw(el('hero-matrix'), { mode: 'weather', place: HERO[heroIdx][0], condition: HERO[heroIdx][1], t, sceneT: t % 6 + 3, page: 0, palette, now: new Date() });
+    const carnival = { mode: 'park', parkView: 'countdown', msLeft: 24 * 86400000 - t % 60 * 1000, t: t % 7, palette };
+    const scoreboard = { mode: 'sports', league: 'MLB', team: 0, sportsView: 'game', sportsSnapshot: 0, t, palette };
+    if (once(el('hero-park-matrix'))) M.draw(el('hero-park-matrix'), carnival);
+    if (once(el('hero-sports-matrix'))) M.draw(el('hero-sports-matrix'), scoreboard);
     for (const c of minis) {
       if (!visible.has(c) && painted.has(c)) continue;
       painted.add(c);
       M.draw(c, { mode: 'weather', place: c.dataset.place, condition: c.dataset.condition, t: t + Number(c.dataset.offset || 0), sceneT: 9, page: 0, palette, now: new Date() });
     }
-    const once = c => { if (!c || (painted.has(c) && !visible.has(c))) return false; painted.add(c); return true; };
     if (once(el('weather-card-matrix'))) M.draw(el('weather-card-matrix'), { mode: 'weather', place: 'anchorage', condition: 'snow', t, sceneT: 9, page: 0, palette, now: new Date() });
-    if (once(el('park-card-matrix'))) M.draw(el('park-card-matrix'), { mode: 'park', parkView: 'parkday', ride: Math.floor(t / 7) % 4, rideT: t % 7, t, waits: [35, 20, 45, 25], palette });
-    if (once(el('sports-card-matrix'))) M.draw(el('sports-card-matrix'), { mode:'sports', league:'NBA', team:0, sportsView:'game', sportsSnapshot:0, sportsChangeT:10, sportsTeamT:10, t, palette });
+    if (once(el('park-card-matrix'))) M.draw(el('park-card-matrix'), carnival);
+    if (once(el('sports-card-matrix'))) M.draw(el('sports-card-matrix'), scoreboard);
   }
   // Only animate canvases that are on screen.
   const visible = new Set(), painted = new WeakSet();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))) : null;
-  for (const c of [...minis, el('weather-card-matrix'), el('park-card-matrix'), el('sports-card-matrix')]) { if (!c) continue; if (io) io.observe(c); else visible.add(c); }
+  for (const c of [...minis, el('hero-matrix'), el('hero-park-matrix'), el('hero-sports-matrix'), el('weather-card-matrix'), el('park-card-matrix'), el('sports-card-matrix')]) { if (!c) continue; if (io) io.observe(c); else visible.add(c); }
 
   const panel = el('display-panel');
   if (!panel) { const loop = () => { drawStatic(tick(), 'cosmic'); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return; }
