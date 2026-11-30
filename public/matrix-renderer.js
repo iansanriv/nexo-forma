@@ -872,6 +872,63 @@ window.NexoMatrix = (() => {
     }
   }
 
+  const transitSamples = {
+    clark: { name: 'CLARK / LAKE', rows: [['#397ab1','OHARE',3],['#5c8858','HARLEM',7],['#94715a','KIMBALL',11]] },
+    belmont: { name: 'BELMONT', rows: [['#b35359','HOWARD',2],['#94715a','LOOP',5],['#9069a4','LINDEN',13]] },
+    roosevelt: { name: 'ROOSEVELT', rows: [['#b35359','95TH',4],['#c97c42','MIDWAY',8],['#5c8858','COTTAGE',12]] },
+  };
+
+  function transit(P, s) {
+    const station = transitSamples[s.station] || transitSamples.clark;
+    const t = s.t || 0;
+    P.rect(0, 0, W, H, '#f5ebd6');
+    P.rect(0, 0, W, 8, '#354c45');
+    P.center(station.name, 1, '#fff4ce');
+    station.rows.forEach(([color, destination, minutes], index) => {
+      const y = 9 + index * 7;
+      P.rect(0, y, W, 6, index % 2 ? '#e1deca' : '#f5ebd6');
+      P.rect(3, y, 10, 6, color);
+      P.disc(15, y + 2, 1, color);
+      P.text(destination, 19, y, '#263b36');
+      P.text(String(minutes) + 'M', 64 - P.textW(String(minutes) + 'M') - 2, y, '#263b36');
+      P.px(4 + wrap(t * 3 + index * 3, 8), y + 4, '#fff4cf');
+    });
+  }
+
+  const airportRoutes = {
+    ORD: [['DEN','BOS','DTW','SEA'],['LGA','MSP','PHX','SFO']],
+    JFK: [['LHR','MIA','LAX','BOS'],['SFO','CDG','ATL','SEA']],
+    MIA: [['ATL','DFW','LGA','BOG'],['ORD','PTY','BOS','JFK']],
+    LAX: [['HNL','PHX','ORD','SFO'],['SEA','DEN','JFK','SLC']],
+  };
+
+  function airport(P, s) {
+    const code = Object.hasOwn(airportRoutes, s.airport) ? s.airport : 'ORD';
+    const departing = s.direction === 'departures';
+    const t = s.t || 0;
+    const routes = airportRoutes[code][departing ? 1 : 0];
+    const first = Math.floor(t / 6) % routes.length;
+    P.rect(0, 0, W, H, '#17181b');
+    P.line(0, 7, 63, 7, '#bda56b');
+    P.text(code, 2, 1, '#fff1bf');
+    P.text(departing ? 'DEPART' : 'ARRIVE', 22, 1, '#d3b77c');
+    for (let i = 0; i < 3; i++) {
+      const index = (first + i) % routes.length, y = 10 + i * 7;
+      P.rect(1, y - 1, 43, 7, i % 2 ? '#32302c' : '#272624');
+      P.text(routes[index], 3, y, '#fff1bf');
+      P.text((departing ? 14 : 13) + ':' + ['05','20','35','50'][index], 23, y, '#e5b465');
+    }
+    P.rect(49, 9, 12, 23, '#383a3c');
+    for (let y = 10; y < H; y += 5) {
+      P.px(49, y, '#d8cc9e'); P.px(60, y, '#d8cc9e');
+      P.rect(54, y, 1, 2, '#8a8271');
+    }
+    const planeY = departing ? 28 - wrap(t * 4, 17) : 11 + wrap(t * 4, 17);
+    P.line(55, planeY - 2, 55, planeY + 2, '#fff6e2');
+    P.line(52, planeY, 58, planeY, '#fff6e2');
+    P.line(54, planeY + (departing ? 2 : -2), 56, planeY + (departing ? 2 : -2), '#fff6e2');
+  }
+
   // ---------------------------------------------------------------- entry
   const schemes = { cosmic: ['#bf91ff', '#57eaff'], sunset: ['#ff9960', '#ffe27e'], lagoon: ['#54edbc', '#88d7ff'] };
   function draw(canvas, s) {
@@ -883,6 +940,8 @@ window.NexoMatrix = (() => {
     if (st.mode === 'weather') weather(P, st);
     else if (st.mode === 'park') park(P, st);
     else if (st.mode === 'sports') sports(P, st);
+    else if (st.mode === 'transit') transit(P, st);
+    else if (st.mode === 'airport') airport(P, st);
   }
   return { draw, sample, PLACES, SCENES, CONDITIONS, RIDES: RIDES.map(r => r.name), sportsTeams };
 })();

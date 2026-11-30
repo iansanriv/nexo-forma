@@ -20,6 +20,8 @@
     weather: ['Weather Display', 'Animated scenery and conditions'],
     park: ['Park Day', 'Trip countdown with fireworks'],
     sports: ['Sports Fan', 'Team colors and scores'],
+    transit: ['Chicago Trains', 'Next trains by line'],
+    airport: ['Airport', 'Arrivals and departures'],
   };
   const heroButtons = [...document.querySelectorAll('[data-hero-mode]')];
   for (const button of heroButtons) {
@@ -50,6 +52,8 @@
       weather: { mode: 'weather', place: HERO[heroIdx][0], condition: HERO[heroIdx][1], t, sceneT: heroTime % 6 + 3, page: 0, palette, now: new Date() },
       park: { ...carnival, t: heroTime % 7 },
       sports: { ...scoreboard, t: heroTime },
+      transit: { mode: 'transit', station: 'clark', t: heroTime },
+      airport: { mode: 'airport', airport: 'ORD', direction: 'arrivals', t: heroTime },
     };
     if (once(el('hero-matrix'))) M.draw(el('hero-matrix'), heroState[heroMode]);
     for (const c of minis) {
@@ -159,16 +163,27 @@
   el('sports-team').addEventListener('change', () => { updateSports(); SP.teamAt = clock; }); el('sports-view').addEventListener('change', updateSports);
   updateSports();
 
+  const travelState = () => ({
+    station: el('transit-station').value,
+    airport: el('airport-code').value,
+    direction: el('airport-view').value,
+  });
+  for (const id of ['transit-station', 'airport-code', 'airport-view']) {
+    el(id).addEventListener('change', describeSoon);
+  }
+
   // ------------------------------------------------------------ tabs + copy
   const COPY = {
     weather: ['A forecast that feels like home.', 'Explore sample weather on the Pacific coast of Hawaii, in snowy Alaska, and under the Arizona sun.'],
     park: ['Count down. Then go.', 'One program for the whole trip. Before your visit it counts the days with fireworks and a spinning Ferris wheel. On park day it switches to ride waits, each with its own little animated scene.'],
-    sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.']
+    sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.'],
+    transit: ['The next train at a glance.', 'Follow color-coded train lines and read the next departures on a station-style board.'],
+    airport: ['A flight board for your desk.', 'Select an airport and switch between arrivals and departures. The flight board scrolls through sample routes beside an animated runway.']
   };
   function setMode(next) {
     mode = next; panel.dataset.mode = mode; panel.setAttribute('aria-labelledby', 'tab-' + mode);
     for (const tab of tabs) { const on = tab.dataset.mode === mode; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; }
-    for (const name of ['weather', 'park', 'sports']) el(name + '-controls').hidden = name !== mode;
+    for (const name of ['weather', 'park', 'sports', 'transit', 'airport']) el(name + '-controls').hidden = name !== mode;
     el('mode-heading').textContent = COPY[mode][0]; el('mode-description').textContent = COPY[mode][1];
     el('demo-status').textContent = tabs.find(t => t.dataset.mode === mode).textContent + ' preview selected.';
     if (mode === 'park') P.rideAt = clock;
@@ -208,6 +223,9 @@
     } else if (mode === 'park') {
       const v = parkView(), ms = msLeft();
       text = v === 'countdown' ? (ms == null ? 'Choose a date to start the countdown.' : `${Math.max(1, Math.ceil(ms / 86400000))} days until park day.`) : `${M.RIDES[P.ride]}: ${P.waits[P.ride]} minute sample wait.`;
+    } else if (mode === 'transit' || mode === 'airport') {
+      const spot = travelState();
+      text = mode === 'transit' ? 'Sample train arrival board for ' + el('transit-station').selectedOptions[0].textContent : 'Sample ' + spot.direction + ' board for ' + spot.airport;
     } else {
       const league = el('sports-league').value, team = M.sportsTeams[league][el('sports-team').value];
       text = `${league} scoreboard concept for ${team[1]}, ${el('sports-view').value} view, sample data.`;
@@ -245,6 +263,8 @@
       state = { ...base, mode, place: W.place, condition: W.condition, page: W.page, sceneT: t - W.sceneAt, pageT: t - W.pageAt, progress: prog == null ? null : Math.min(1, prog) };
     } else if (mode === 'park') {
       state = { ...base, mode, parkView: parkView(), msLeft: msLeft(), ride: P.ride, rideT: t - P.rideAt, waits: P.waits, prevWaits: P.prev, changeT: t - P.changeAt };
+    } else if (mode === 'transit' || mode === 'airport') {
+      state = { ...base, mode, ...travelState() };
     } else {
       state = { ...base, mode, league: el('sports-league').value, team: el('sports-team').value, sportsView: el('sports-view').value, sportsSnapshot: SP.snapshot, sportsChangeT: t - SP.changeAt, sportsTeamT: t - SP.teamAt };
     }

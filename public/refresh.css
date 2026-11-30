@@ -65,3 +65,12 @@
 .hero-showcase figcaption span{font-weight:400;color:#cad7e1}
 .home .product-art.park-card{background:#f8dbeb}
 .home .product-art.sports-card{background:#d9efdf}
+
+.hero-showcase{background:#f6f2ec;color:#2b3536;border:1px solid #e7ded2;box-shadow:0 14px 32px -25px #6c6258;border-radius:20px}
+.hero-switcher{grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));background:#eee9e1;border-radius:9px}
+.hero-switcher button{color:#4d544e}
+.hero-switcher button[aria-pressed=true]{background:#fffcf7;color:#283838;box-shadow:0 1px 3px #483b2720}
+.hero-showcase figcaption span{color:#5b625c}
+.home .mode-tabs{display:flex;flex-wrap:wrap}
+.home .mode-tabs button{flex:1 0 max-content}
+.home .demo-device[data-mode=transit] .demo-screen:after{opacity:.28}
