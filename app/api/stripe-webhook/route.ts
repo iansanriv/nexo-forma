@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const customer = (session.customer_details || {}) as Record<string, unknown>;
     const shipping = (session.collected_information as { shipping_details?: unknown } | undefined)?.shipping_details || session.shipping_details || null;
     await env.DB.prepare(
-      "UPDATE orders SET status='paid', amount_total=?, currency=?, stripe_payment_intent_id=?, customer_email=?, shipping_address_json=?, paid_at=? WHERE id=? AND status='pending'",
+      "UPDATE orders SET status='paid', amount_total=?, currency=?, stripe_payment_intent_id=?, customer_email=?, shipping_address_json=?, paid_at=? WHERE id=? AND status='pending' AND payment_provider='stripe'",
     ).bind(
       Number(session.amount_total || 0),
       String(session.currency || "usd"),
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   }
 
   if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
-    const changed = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status='pending' RETURNING id")
+    const changed = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status='pending' AND payment_provider='stripe' RETURNING id")
       .bind(event.type.endsWith("failed") ? "failed" : "expired", orderId).first<{ id: string }>();
     if (changed) {
       const items = await env.DB.prepare("SELECT variant_id, quantity FROM order_items WHERE order_id=?").bind(orderId).all<{ variant_id: string; quantity: number }>();

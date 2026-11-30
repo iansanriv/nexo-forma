@@ -177,8 +177,8 @@
     weather: ['A forecast that feels like home.', 'Explore sample weather on the Pacific coast of Hawaii, in snowy Alaska, and under the Arizona sun.'],
     park: ['Count down. Then go.', 'One program for the whole trip. Before your visit it counts the days with fireworks and a spinning Ferris wheel. On park day it switches to ride waits, each with its own little animated scene.'],
     sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.'],
-    transit: ['The next train at a glance.', 'Follow color-coded train lines and read the next departures on a station-style board.'],
-    airport: ['A flight board for your desk.', 'Select an airport and switch between arrivals and departures. The flight board scrolls through sample routes beside an animated runway.']
+    transit: ['The next train at a glance.', 'Watch the train move across a station map while color-coded arrivals, destinations, and countdowns cycle through a compact CTA-style board.'],
+    airport: ['A flight board for your desk.', 'Choose an airport and arrivals or departures. Flight rows, gates, status lights, a moving aircraft, and a refresh timer give this its own airport-board rhythm.']
   };
   function setMode(next) {
     mode = next; panel.dataset.mode = mode; panel.setAttribute('aria-labelledby', 'tab-' + mode);

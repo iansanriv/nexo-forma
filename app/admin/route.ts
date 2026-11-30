@@ -87,7 +87,7 @@ export async function GET(request: Request) {
   const [products, variants, orders, items, shipments] = await env.DB.batch([
     env.DB.prepare("SELECT id,name,description,status,image_key FROM products ORDER BY name"),
     env.DB.prepare("SELECT id,product_id,name,price_cents,stock FROM product_variants ORDER BY created_at,id"),
-    env.DB.prepare("SELECT id,status,amount_total,currency,created_at,customer_email,fulfillment_method,shipping_address_json,substr(stripe_session_id,1,8)='cs_test_' AS is_test FROM orders ORDER BY created_at DESC LIMIT 50"),
+    env.DB.prepare("SELECT id,status,amount_total,currency,created_at,customer_email,fulfillment_method,shipping_address_json,payment_provider,payment_environment='sandbox' AS is_test FROM orders ORDER BY created_at DESC LIMIT 50"),
     env.DB.prepare("SELECT order_id,product_name,variant_name,quantity FROM order_items WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 50)"),
     env.DB.prepare("SELECT order_id,status,label_url,tracking_number FROM shipments WHERE order_id IN (SELECT id FROM orders ORDER BY created_at DESC LIMIT 50)"),
   ]);

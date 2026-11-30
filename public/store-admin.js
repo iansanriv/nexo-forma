@@ -130,7 +130,7 @@ function renderOrders() {
     total.textContent = amount;
     summary.append(date, badge, total);
     card.append(summary);
-    const lines = [order.id, order.customer_email, order.fulfillment_method,
+    const lines = [order.id, order.payment_provider, order.customer_email, order.fulfillment_method,
       ...catalog.items.filter(item => item.order_id === order.id).map(item => item.quantity + ' × ' + item.product_name + ' · ' + item.variant_name)];
     if (order.shipping_address_json) {
       try {

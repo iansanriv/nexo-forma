@@ -873,26 +873,59 @@ window.NexoMatrix = (() => {
   }
 
   const transitSamples = {
-    clark: { name: 'CLARK / LAKE', rows: [['#397ab1','OHARE',3],['#5c8858','HARLEM',7],['#94715a','KIMBALL',11]] },
-    belmont: { name: 'BELMONT', rows: [['#b35359','HOWARD',2],['#94715a','LOOP',5],['#9069a4','LINDEN',13]] },
-    roosevelt: { name: 'ROOSEVELT', rows: [['#b35359','95TH',4],['#c97c42','MIDWAY',8],['#5c8858','COTTAGE',12]] },
+    clark: { name: 'CLARK/LAKE', cross: 'LOOP', rows: [['#3983bc','OHARE',3,'BL'],['#57905c','HARLEM',7,'GR'],['#9a765e','KIMBALL',11,'BR']] },
+    belmont: { name: 'BELMONT', cross: 'NORTH SIDE', rows: [['#b85e66','HOWARD',2,'RD'],['#9774ad','LINDEN',5,'PR'],['#3983bc','OHARE',13,'BL']] },
+    roosevelt: { name: 'ROOSEVELT', cross: 'SOUTH LOOP', rows: [['#b85e66','95TH/DAN',4,'RD'],['#d1844d','MIDWAY',8,'OR'],['#57905c','COTTAGE',12,'GR']] },
   };
 
   function transit(P, s) {
     const station = transitSamples[s.station] || transitSamples.clark;
     const t = s.t || 0;
-    P.rect(0, 0, W, H, '#f5ebd6');
-    P.rect(0, 0, W, 8, '#354c45');
-    P.center(station.name, 1, '#fff4ce');
-    station.rows.forEach(([color, destination, minutes], index) => {
-      const y = 9 + index * 7;
-      P.rect(0, y, W, 6, index % 2 ? '#e1deca' : '#f5ebd6');
-      P.rect(3, y, 10, 6, color);
-      P.disc(15, y + 2, 1, color);
-      P.text(destination, 19, y, '#263b36');
-      P.text(String(minutes) + 'M', 64 - P.textW(String(minutes) + 'M') - 2, y, '#263b36');
-      P.px(4 + wrap(t * 3 + index * 3, 8), y + 4, '#fff4cf');
-    });
+    const beat = Math.floor(t / 15);
+    P.rect(0, 0, W, H, '#f4f0e6');
+    P.rect(0, 0, W, 7, '#e7e1d4');
+    P.text('CTA', 2, 1, '#344943');
+    P.text(station.name, 16, 1, '#344943');
+    P.text('NOW', 50, 1, '#65756c');
+
+    // A compact L-style route diagram makes the station, direction and live
+    // approach legible at a glance; the train itself travels along the track.
+    P.line(3, 11, 60, 11, '#b9b8aa');
+    for (let i = 0; i < 8; i++) {
+      const x = 4 + i * 8;
+      const current = i === 4;
+      P.line(x, 9, x, 13, current ? '#394c43' : '#a6a79b');
+      if (current) P.disc(x, 11, 2, '#fffdf6');
+      P.disc(x, 11, current ? 1 : 0, '#394c43');
+    }
+    const trainX = 4 + wrap(t * 5.5, 56);
+    P.rect(trainX - 2, 8, 5, 5, '#354b44');
+    P.px(trainX - 1, 9, '#f4f0e6'); P.px(trainX + 1, 9, '#f4f0e6');
+    P.text(station.cross, 2, 15, '#68766d');
+    const countdown = 15 - (t % 15);
+    const freshness = Math.round((1 - countdown / 15) * 8);
+    P.rect(51, 16, 10, 2, '#d8d4c8');
+    P.rect(51, 16, freshness, 2, '#7b9980');
+
+    const firstTrain = Math.floor(t / 8) % station.rows.length;
+    for (let index = 0; index < 2; index++) {
+      const [color, destination, minutes, line] = station.rows[(firstTrain + index) % station.rows.length];
+      const y = 19 + index * 5;
+      const eta = Math.max(1, minutes - Math.floor((t % 60) / 15));
+      P.rect(2, y, 5, 3, color);
+      P.text(line[0], 9, y - 1, color);
+      P.text(destination, 16, y - 1, '#263a34');
+      if (index === 0) {
+        const pulse = .55 + Math.sin(t * 5) * .35;
+        P.disc(49, y + 1, 1, color, pulse);
+      } else P.disc(49, y + 1, 1, '#9ca69b');
+      const etaText = String(eta).padStart(2, '0') + 'M';
+      P.text(etaText, 52, y - 1, '#52685c');
+    }
+    P.line(2, 29, 61, 29, '#d2cdbf');
+    P.line(2, 31, 61, 31, '#c9c6b9');
+    const routeTrainX = 3 + wrap(t * 7, 57);
+    P.rect(routeTrainX - 1, 30, 3, 2, '#52685c');
   }
 
   const airportRoutes = {
@@ -907,26 +940,49 @@ window.NexoMatrix = (() => {
     const departing = s.direction === 'departures';
     const t = s.t || 0;
     const routes = airportRoutes[code][departing ? 1 : 0];
-    const first = Math.floor(t / 6) % routes.length;
-    P.rect(0, 0, W, H, '#17181b');
-    P.line(0, 7, 63, 7, '#bda56b');
-    P.text(code, 2, 1, '#fff1bf');
-    P.text(departing ? 'DEPART' : 'ARRIVE', 22, 1, '#d3b77c');
-    for (let i = 0; i < 3; i++) {
-      const index = (first + i) % routes.length, y = 10 + i * 7;
-      P.rect(1, y - 1, 43, 7, i % 2 ? '#32302c' : '#272624');
-      P.text(routes[index], 3, y, '#fff1bf');
-      P.text((departing ? 14 : 13) + ':' + ['05','20','35','50'][index], 23, y, '#e5b465');
+    const beat = Math.floor(t / 15), first = Math.floor(t / 7) % routes.length;
+    const carriers = ['UA','AA','DL','WN'];
+    const gates = ['C14','B07','F22','A03'];
+    const states = departing ? ['BOARD','ON TIME','GATE 4','FINAL'] : ['LANDED','TAXI','ON TIME','GATE'];
+    P.rect(0, 0, W, H, '#101a28');
+    P.rect(0, 0, W, 7, '#16283b');
+    P.text(code, 2, 1, '#f5dfaa');
+    P.line(17, 2, 17, 5, '#587087');
+    P.text(departing ? 'OUTBOUND' : 'INBOUND', 21, 1, '#ceddeb');
+    P.disc(59, 3, 1, '#f0b755', .65 + .35 * Math.sin(t * 4));
+    P.line(1, 7, 62, 7, '#52657a');
+
+    // A vertical route trace animated independently from the mechanical board.
+    P.line(56, 10, 56, 26, '#38546c');
+    for (let y = 11; y < 25; y += 4) P.px(56, y, '#68839a');
+    const planeY = departing ? 23 - wrap(t * 2.8, 13) : 11 + wrap(t * 2.8, 13);
+    P.line(56, planeY - 2, 56, planeY + 2, '#f4d58e');
+    P.line(53, planeY, 59, planeY, '#f4d58e');
+    P.line(55, planeY + (departing ? 2 : -2), 57, planeY + (departing ? 2 : -2), '#f4d58e');
+
+    // Two readable flight strips; each refresh advances the sample schedule.
+    for (let i = 0; i < 2; i++) {
+      const index = (first + i) % routes.length, y = 8 + i * 9;
+      const airline = carriers[(index + (code.length % 4)) % carriers.length];
+      const flightNo = airline + String(120 + ((beat * 7 + index * 19) % 870));
+      const route = routes[index];
+      const status = states[(index + beat) % states.length];
+      const pulse = .72 + .28 * Math.sin(t * 3 + i);
+      P.rect(1, y, 53, 9, i === 0 ? '#192b3d' : '#152536');
+      P.rect(1, y, 1, 9, i === 0 ? '#e8bb6a' : '#67849b');
+      P.text(flightNo, 4, y + 1, '#d8e4ed');
+      P.text(departing ? 'TO' : 'FR', 25, y + 1, '#839db0');
+      P.text(route, 34, y + 1, '#f3d28b');
+      P.text((departing ? '14:' : '13:') + ['05','20','35','50'][index], 4, y + 5, '#a9bdc9');
+      P.text(gates[(index + 1) % gates.length], 25, y + 5, '#9eafba');
+      P.text(status, 37, y + 6, status === 'BOARD' || status === 'LANDED' ? '#f4cb77' : '#9fc3ad', pulse);
     }
-    P.rect(49, 9, 12, 23, '#383a3c');
-    for (let y = 10; y < H; y += 5) {
-      P.px(49, y, '#d8cc9e'); P.px(60, y, '#d8cc9e');
-      P.rect(54, y, 1, 2, '#8a8271');
-    }
-    const planeY = departing ? 28 - wrap(t * 4, 17) : 11 + wrap(t * 4, 17);
-    P.line(55, planeY - 2, 55, planeY + 2, '#fff6e2');
-    P.line(52, planeY, 58, planeY, '#fff6e2');
-    P.line(54, planeY + (departing ? 2 : -2), 56, planeY + (departing ? 2 : -2), '#fff6e2');
+    P.line(2, 28, 61, 28, '#30485c');
+    const sec = Math.ceil(15 - (t % 15));
+    P.text('LIVE', 2, 27, '#8196a8');
+    P.text(String(sec).padStart(2, '0') + 'S', 22, 27, '#e4c989');
+    P.rect(39, 29, 22, 2, '#2b3c4a');
+    P.rect(39, 29, Math.round((sec / 15) * 22), 2, '#e4b863');
   }
 
   // ---------------------------------------------------------------- entry

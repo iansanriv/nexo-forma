@@ -23,8 +23,8 @@ export async function manageShipment(request: Request, db: D1Database) {
   const form = await request.json<Record<string, unknown>>().catch(() => null);
   if (!form || typeof form.orderId !== "string") return response({ error: "Choose an order." }, 400);
   const id = form.orderId;
-  const order = await db.prepare("SELECT shipping_address_json,customer_email FROM orders WHERE id=? AND status='paid' AND fulfillment_method='shipping' AND substr(stripe_session_id,1,8)='cs_test_'").bind(id).first<Order>();
-  if (!order) return response({ error: "Test labels require a paid Stripe test order with shipping selected." }, 409);
+  const order = await db.prepare("SELECT shipping_address_json,customer_email FROM orders WHERE id=? AND status='paid' AND fulfillment_method='shipping' AND payment_environment='sandbox'").bind(id).first<Order>();
+  if (!order) return response({ error: "Test labels require a paid sandbox order with shipping selected." }, 409);
   const previous = await db.prepare("SELECT status,provider_shipment_id,provider_transaction_id FROM shipments WHERE order_id=?").bind(id).first<Shipment>();
   try {
     if (form.action === "rates") {
