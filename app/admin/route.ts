@@ -3,7 +3,7 @@ import { manageShipment } from "@/lib/admin-shipping";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex",
-  "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'" };
+  "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' blob:; form-action 'self'; frame-ancestors 'none'" };
 
 async function authorized(request: Request) {
   if (!env.ADMIN_PASSWORD) return false;
@@ -22,8 +22,8 @@ const page = `<!doctype html>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Store Admin · Nexo Forma</title>
-  <link rel="stylesheet" href="/store-admin.css?v=dashboard-1">
-  <script src="/store-admin.js?v=dashboard-1" defer></script>
+  <link rel="stylesheet" href="/store-admin.css?v=dashboard-2">
+  <script src="/store-admin.js?v=dashboard-2" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -62,7 +62,7 @@ const page = `<!doctype html>
           <p id="stock" class="muted"></p>
           <div class="photo-field">
             <img id="photo" hidden alt="Current product photo">
-            <label>Product photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WebP · Up to 500 KB</small></label>
+            <label>Product photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small id="photo-note">JPEG, PNG or WebP · Up to 500 KB</small></label>
           </div>
           <button class="primary">Save product</button>
         </form>

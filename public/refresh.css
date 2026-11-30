@@ -44,3 +44,12 @@
   .workbench ul{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.scene-grid a{transition:none}.scene-grid a:hover{transform:none}}
+
+.home .product-art.sports-card{background:#fce1d3}
+.setup-guide{max-width:760px;margin:auto;padding:clamp(24px,6vw,72px) 24px}
+.setup-guide h1{font-size:clamp(2.7rem,8vw,5.2rem)}
+.setup-guide h2{font-size:2rem;margin:0 0 .8rem}
+.setup-guide section{margin:1.3rem 0;padding:1.5rem;background:white;border:1px solid #e3ddd5;border-radius:1rem}
+.setup-guide li,.setup-guide p{line-height:1.65}
+.setup-guide li+li{margin-top:.7rem}
+.setup-guide a{text-decoration:underline}

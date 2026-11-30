@@ -3,6 +3,24 @@ const form = document.getElementById('product');
 const status = document.getElementById('status');
 const ordersNode = document.getElementById('orders');
 const photo = document.getElementById('photo');
+const photoNote = document.getElementById('photo-note');
+let draftPhotoUrl;
+function displayPhoto(key, file) {
+  if (draftPhotoUrl) URL.revokeObjectURL(draftPhotoUrl);
+  draftPhotoUrl = file ? URL.createObjectURL(file) : undefined;
+  photo.hidden = !file && !key;
+  photoNote.textContent = file ? 'New photo selected. Save product to upload it.' :
+    key ? 'Choose a new photo to replace this one.' : 'No product photo uploaded. Choose a JPEG, PNG or WebP up to 500 KB.';
+  if (file || key) photo.src = draftPhotoUrl || '/api/assets/' + encodeURIComponent(key);
+  else photo.removeAttribute('src');
+}
+photo.addEventListener('error', () => {
+  photo.hidden = true;
+  photoNote.textContent = 'Could not load this photo. Choose a replacement and save.';
+});
+form.elements.photo.addEventListener('change', () => {
+  displayPhoto(catalog.products.find(item => item.id === form.elements.id.value)?.image_key, form.elements.photo.files[0]);
+});
 const productList = document.getElementById('product-list');
 const search = document.getElementById('product-search');
 const orderFilter = document.getElementById('order-filter');
@@ -79,9 +97,7 @@ function fill() {
   form.elements.stockDelta.value = '0';
   form.elements.photo.value = '';
   document.getElementById('stock').textContent = 'Currently available: ' + (variant?.stock || 0) + '. Enter + or − units to adjust.';
-  photo.hidden = !product?.image_key;
-  if (product?.image_key) photo.src = '/api/assets/' + encodeURIComponent(product.image_key);
-  else photo.removeAttribute('src');
+  displayPhoto(product?.image_key);
 }
 
 async function load(selected, refreshEditor = true) {
