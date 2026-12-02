@@ -10,9 +10,9 @@ CREATE TABLE waitlist_entries (
   created_at integer NOT NULL,
   removal_token text NOT NULL
 );
-CREATE UNIQUE INDEX waitlist_email_unique ON waitlist_entries(email);
-CREATE UNIQUE INDEX waitlist_removal_unique ON waitlist_entries(removal_token);
-CREATE INDEX waitlist_created_idx ON waitlist_entries(created_at, id);
+CREATE UNIQUE INDEX waitlist_entries_email_unique ON waitlist_entries(email);
+CREATE UNIQUE INDEX waitlist_entries_removal_unique ON waitlist_entries(removal_token);
+CREATE INDEX waitlist_entries_created_idx ON waitlist_entries(created_at, id);
 CREATE TABLE waitlist_rate_limits (
   key text PRIMARY KEY NOT NULL,
   attempts integer NOT NULL DEFAULT 1,

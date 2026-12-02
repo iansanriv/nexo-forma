@@ -11,7 +11,7 @@ export const waitlistEntries = sqliteTable("waitlist_entries", {
   consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   removalToken: text("removal_token").notNull(),
-}, (table) => [uniqueIndex("waitlist_email_unique").on(table.email), uniqueIndex("waitlist_removal_unique").on(table.removalToken), index("waitlist_created_idx").on(table.createdAt, table.id)]);
+}, (table) => [uniqueIndex("waitlist_entries_email_unique").on(table.email), uniqueIndex("waitlist_entries_removal_unique").on(table.removalToken), index("waitlist_entries_created_idx").on(table.createdAt, table.id)]);
 
 export const waitlistRateLimits = sqliteTable("waitlist_rate_limits", {
   key: text("key").primaryKey(),
