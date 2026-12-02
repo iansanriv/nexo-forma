@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Product = {
+  slug: string;
   id: string;
   name: string;
   description: string;
@@ -152,6 +153,7 @@ export default function Store() {
                   </div>
                   {!payments.stripe && !payments.paypal && <p className="mt-2 text-sm text-[#718077]">Secure payment setup is being finished.</p>}
                 </fieldset>}
+                {product.status === "preview" && <a className="mt-4 block underline" href={`/waitlist?source=shop&interest=${encodeURIComponent(product.slug)}`}>Join the waitlist</a>}
                 <button disabled={!purchasable || busy || (!payments.stripe && !payments.paypal)} onClick={() => checkout(product)} className="mt-6 w-full rounded-md border border-[#234b39] bg-[#234b39] px-5 py-4 text-sm font-semibold text-[#f8f5ee] disabled:cursor-not-allowed disabled:opacity-50">{product.status === "preview" ? "Coming soon" : !variant?.stock ? "Sold out" : payments.stripe || payments.paypal ? `Continue · ${money(variant.priceCents)}` : "Checkout setup pending"}</button>
               </div>
             </article>;
