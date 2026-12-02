@@ -1,4 +1,6 @@
 'use strict';
+// Re-read the removal token when a saved link opens in the current page.
+window.addEventListener('hashchange', () => location.reload());
 const query = new URLSearchParams(location.search);
 const form = document.querySelector('#signup');
 const removeForm = document.querySelector('#remove');
