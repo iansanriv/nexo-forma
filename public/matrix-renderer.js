@@ -910,27 +910,110 @@ window.NexoMatrix = (() => {
   }
 
   function transit(P, s) {
-    const { line, destination, minutes } = travelRecord(s);
-    P.rect(0, 0, W, H, '#080c10');
-    // Keep route color in the marker. All lettering uses the same bright ink.
-    P.rect(3, 3, 4, 4, lineColors[line]);
-    P.text(line + ' LINE', 10, 2, '#ffffff');
-    P.text(minutes + ' MIN', 3, 11, '#ffffff', 1, 2);
-    const terminus = destination.length > 11 ? destination : 'TO ' + destination;
-    P.text(terminus, 3, 25, '#ffffff');
+    const { line, destination, minutes, station } = travelRecord(s);
+    const t = s.t || 0;
+    const phase = t % 10;
+    const stripe = lineColors[line];
+    // A narrow band of warm sky silhouettes the Loop behind the elevated track.
+    for (let y = 7; y < 25; y++) {
+      P.rect(0, y, W, 1, mix('#70537f', '#f3b183', (y - 7) / 17));
+    }
+    P.disc(48, 12, 3, '#ffc291');
+    for (const [x, roof, width] of [[0,13,6],[6,16,4],[10,10,5],[15,14,6],
+      [23,11,4],[28,15,8],[38,14,5],[44,16,8],[55,12,6],[61,15,3]]) {
+      P.rect(x, roof, width, 21 - roof, '#594c69');
+      for (let wx = x + 1; wx < x + width - 1; wx += 3) P.px(wx, roof + 2, '#c59083');
+    }
+    P.rect(17, 10, 5, 10, '#393b52');
+    P.rect(18, 8, 3, 2, '#393b52');
+    P.px(18, 7, '#393b52'); P.px(20, 7, '#393b52');
+    P.rect(0, 20, W, 5, '#273347');
+    for (let x = -4; x < W; x += 10) {
+      P.line(x, 21, x + 5, 25, '#88675e');
+      P.line(x + 5, 25, x + 10, 21, '#88675e');
+    }
+    P.rect(0, 21, W, 1, '#e0a770');
+
+    // Two stainless-steel cars ease into the station, dwell, then pull away.
+    const x = Math.round(phase < 3 ? 25 + 10 * ease(phase / 3) :
+      phase < 6 ? 35 : 35 + 47 * ((phase - 6) / 4) ** 2);
+    for (const car of [x - 28, x]) {
+      P.rect(car + 1, 13, 24, 1, '#e3e6db');
+      P.rect(car, 14, 26, 6, '#b1c1c6');
+      P.rect(car + 1, 15, 24, 2, '#253c50');
+      for (const window of [2, 6, 14, 18]) {
+        P.rect(car + window, 15, 3, 2, '#ffdaa2');
+        P.px(car + window, 15, '#faefd1');
+      }
+      P.rect(car + 10, 14, 3, 5, '#768c98');
+      P.rect(car + 10, 15, 2, 2, '#344b5e');
+      P.rect(car, 18, 26, 1, stripe);
+      P.rect(car + 2, 20, 3, 1, '#111c2b');
+      P.rect(car + 21, 20, 3, 1, '#111c2b');
+    }
+    P.px(x + 25, 17, '#fff0ab');
+    const eta = minutes + ' MIN';
+    P.rect(0, 0, W, 7, '#111c29');
+    P.text(station, 1, 1, '#f1f5fa');
+    P.text(eta, 63 - P.textW(eta), 1, '#ffe1a0');
+    P.rect(0, 25, W, 7, '#121d2c');
+    P.rect(1, 27, 3, 3, stripe);
+    const label = destination.length > 11 ? destination : 'TO ' + destination;
+    P.text(label, 7, 26, '#ffffff');
   }
 
+  // Side profile, with a swept tail, cockpit glazing, wing and underwing engine.
+  const jetSprite = [
+    '...t.............................',
+    '...tt............................',
+    '...ttt..........ww...............',
+    '....ttt..........www.............',
+    '....tttt..........wwww...........',
+    '..wwttttwwwwwwwwwwwwwwwwwww......',
+    'wwwwwwwwwwwwwwwwwwwwwwwwwwwkk....',
+    '..sssskskskskskskskskskssssswww..',
+    '....aaaaaaaaaaaaawwwwwaaaaaaaaaaw',
+    '.......ssssssswwwwwssssssssss....',
+    '............wwwww................',
+    '..........wwww.kkk...............',
+    '........www....ss................',
+  ];
+  const jetInk = { w:'#fff1da', s:'#abbfc6', a:'#679fbb', t:'#ef815b', k:'#29485f' };
+
   function airport(P, s) {
-    const { airport, departing, route, status } = travelRecord(s);
-    P.rect(0, 0, W, H, '#0b1420');
-    P.center(departing ? 'DEPARTURE' : 'ARRIVAL', 2, '#ffffff');
-    P.text(departing ? airport : route, 2, 11, '#ffe098', 1, 2);
-    P.text(departing ? route : airport, 40, 11, '#ffe098', 1, 2);
-    // The arrow has its own six-pixel gutter on either side.
-    P.line(28, 15, 35, 15, '#ffffff');
-    P.line(32, 12, 35, 15, '#ffffff');
-    P.line(32, 18, 35, 15, '#ffffff');
-    P.center(status, 25, '#ffffff');
+    const { airport, departing, route, flight, status } = travelRecord(s);
+    const t = s.t || 0, phase = (t % 10) / 10;
+    for (let y = 7; y < 25; y++) {
+      P.rect(0, y, W, 1, mix('#283d67', '#e5a294', (y - 7) / 17));
+    }
+    P.disc(52, 12, 2, '#ffdcc0');
+    P.rect(0, 22, W, 3, '#293951');
+    // Terminal concourse and a backlit control tower on the far runway.
+    P.rect(0, 19, 21, 4, '#39465e');
+    P.line(0, 18, 13, 18, '#6b6377');
+    for (let x = 1; x < 20; x += 3) P.rect(x, 20, 2, 1, '#e3b791');
+    P.rect(54, 15, 2, 7, '#505066');
+    P.rect(52, 13, 6, 2, '#69a7b9');
+    P.rect(51, 12, 8, 1, '#34455d');
+    P.px(55, 11, '#ffc397');
+    for (let x = 1; x < W; x += 6) P.px(x, 24, '#a1dae5');
+    const left = Math.round(7 + 23 * phase);
+    const top = Math.round(departing ? 11 - 4 * phase : 7 + 4 * phase);
+    jetSprite.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const ink = jetInk[row[x]];
+        if (ink) P.px(left + x, top + y, ink);
+      }
+    });
+    P.rect(0, 0, W, 7, '#111b30');
+    P.text(flight, 1, 1, '#fff4de');
+    P.text(status, 63 - P.textW(status), 1, '#ffe2aa');
+    P.rect(0, 25, W, 7, '#131d30');
+    P.text(departing ? airport : route, 5, 26, '#ffffff');
+    P.line(21, 28, 41, 28, '#8191a9');
+    P.line(39, 26, 41, 28, '#f7ca98');
+    P.line(39, 30, 41, 28, '#f7ca98');
+    P.text(departing ? route : airport, 47, 26, '#ffffff');
   }
 
   // ---------------------------------------------------------------- entry
