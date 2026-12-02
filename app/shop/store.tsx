@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 type Product = {
   id: string;
+  slug: string;
   name: string;
   description: string;
   status: "preview" | "active";
@@ -125,12 +126,17 @@ export default function Store() {
         <p className="text-[10px] font-bold tracking-[.2em]">THE FIRST DROP</p>
         <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[1.02] tracking-[-2px] sm:text-7xl">Small objects.<br /><em className="text-[#ae532d]">A little more magic.</em></h1>
         <p className="mt-6 max-w-xl leading-7 text-[#647066]">Explore Nexo Forma displays, lighting, and accessories. Checkout will open only when final hardware, pricing, and fulfillment are ready.</p>
+        <a href="/waitlist?source=shop" className="mt-6 inline-block rounded-full bg-[#ae532d] px-6 py-3 text-sm font-semibold text-white">Join the free waitlist ↗</a>
         {message && <p role="status" className="mt-8 rounded-lg bg-[#e9eddf] px-5 py-4 text-sm">{message}</p>}
         <div className="mt-12 grid gap-7 md:grid-cols-2">
           {products.map((product) => {
             const variant = product.variants.find((item) => item.id === selected[product.id]) || product.variants[0];
             const purchasable = product.status === "active" && variant && variant.stock > 0 && variant.priceCents > 0;
             const stockStatus = product.status === "preview" ? "In development" : variant?.stock ? "Available" : "Sold out";
+            const aliases: Record<string, string> = { "park-day": "park-display", "printed-lamps": "printed-lamp", "controller-holders": "controller-holder" };
+            const nameSlug = product.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            const interest = artStyles[product.slug] ? product.slug : aliases[nameSlug] || (artStyles[nameSlug] ? nameSlug : "");
+            const waitlistUrl = "/waitlist?" + new URLSearchParams({ source: "shop", ...(interest ? { interest } : {}) });
             return <article key={product.id} className="overflow-hidden rounded-xl border border-[#d9ddd2] bg-[#fffdf7]">
               {product.imageUrl ? <div className="grid min-h-64 place-items-center bg-[#eef0e9] p-8"><img className="max-h-64 max-w-full object-contain" src={product.imageUrl} alt={`${product.name} product`} /></div> : <ProductArtwork product={product} />}
               <div className="p-7">
@@ -152,7 +158,7 @@ export default function Store() {
                   </div>
                   {!payments.stripe && !payments.paypal && <p className="mt-2 text-sm text-[#718077]">Secure payment setup is being finished.</p>}
                 </fieldset>}
-                <button disabled={!purchasable || busy || (!payments.stripe && !payments.paypal)} onClick={() => checkout(product)} className="mt-6 w-full rounded-md border border-[#234b39] bg-[#234b39] px-5 py-4 text-sm font-semibold text-[#f8f5ee] disabled:cursor-not-allowed disabled:opacity-50">{product.status === "preview" ? "Coming soon" : !variant?.stock ? "Sold out" : payments.stripe || payments.paypal ? `Continue · ${money(variant.priceCents)}` : "Checkout setup pending"}</button>
+                {product.status === "preview" || !variant?.stock ? <a href={waitlistUrl} className="mt-6 block w-full rounded-md border border-[#234b39] bg-[#234b39] px-5 py-4 text-center text-sm font-semibold text-[#f8f5ee]">{product.status === "preview" ? "Join the waitlist" : "Notify me when available"}</a> : <button disabled={!purchasable || busy || (!payments.stripe && !payments.paypal)} onClick={() => checkout(product)} className="mt-6 w-full rounded-md border border-[#234b39] bg-[#234b39] px-5 py-4 text-sm font-semibold text-[#f8f5ee] disabled:cursor-not-allowed disabled:opacity-50">{payments.stripe || payments.paypal ? `Continue · ${money(variant.priceCents)}` : "Checkout setup pending"}</button>}
               </div>
             </article>;
           })}

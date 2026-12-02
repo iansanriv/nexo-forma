@@ -70,6 +70,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
       document.getElementById(tab.dataset.view).hidden = !active;
     }
     document.getElementById('view-title').textContent = button.textContent.trim();
+    document.querySelector('.stats').hidden = button.dataset.view === 'waitlist-panel';
   });
 }
 search.addEventListener('input', renderProducts);

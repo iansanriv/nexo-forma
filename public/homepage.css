@@ -39,3 +39,5 @@
 .home .hero-matrix-wrap{margin:0 0 28px}
 
 .weather-slides{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 22px}.weather-slides button{border:1px solid #b9aada;background:#fff9;border-radius:50%;width:42px;height:42px;color:#182e3e;font-size:1.3rem;cursor:pointer}.weather-slides span{font-size:.85rem;text-align:center}
+
+.waitlist-banner{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin:2rem 5% 5rem;padding:clamp(1.5rem,4vw,3rem);border:1px solid #dae2d7;border-radius:1.5rem;background:#edf2e9;color:#24394a}.waitlist-banner h2{font-size:clamp(1.8rem,3vw,2.8rem);margin:.4rem 0 .8rem;letter-spacing:-.035em}.waitlist-banner p:not(.eyebrow){max-width:36rem;line-height:1.8;color:#596b76}.waitlist-banner>div:last-child{flex-shrink:0}.waitlist-banner small{display:block;font-size:.72rem;color:#67766b;text-align:center;margin-top:.75rem}@media(max-width:760px){.waitlist-banner{flex-direction:column;align-items:start;margin-bottom:3rem}.waitlist-banner>div:last-child{width:100%}.waitlist-banner .button{display:block;text-align:center}}

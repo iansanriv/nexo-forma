@@ -1,5 +1,24 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+export const waitlistEntries = sqliteTable("waitlist_entries", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  name: text("name").notNull().default(""),
+  interestsJson: text("interests_json").notNull().default("[]"),
+  source: text("source").notNull().default("website"),
+  campaign: text("campaign").notNull().default(""),
+  consentVersion: text("consent_version").notNull(),
+  consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  removalToken: text("removal_token").notNull(),
+}, (table) => [uniqueIndex("waitlist_email_unique").on(table.email), uniqueIndex("waitlist_removal_unique").on(table.removalToken), index("waitlist_created_idx").on(table.createdAt, table.id)]);
+
+export const waitlistRateLimits = sqliteTable("waitlist_rate_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull().default(1),
+  expiresAt: integer("expires_at").notNull(),
+}, table => [index("waitlist_rate_expiry_idx").on(table.expiresAt)]);
+
 export const products = sqliteTable("products", {
   id: text("id").primaryKey(),
   slug: text("slug").notNull(),

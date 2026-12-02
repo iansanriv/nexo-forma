@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { manageShipment } from "@/lib/admin-shipping";
+import { listWaitlist, waitlistCsv } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex",
@@ -22,8 +23,9 @@ const page = `<!doctype html>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Store Admin · Nexo Forma</title>
-  <link rel="stylesheet" href="/store-admin.css?v=dashboard-2">
-  <script src="/store-admin.js?v=dashboard-2" defer></script>
+  <link rel="stylesheet" href="/store-admin.css?v=waitlist-1">
+  <script src="/store-admin.js?v=waitlist-1" defer></script>
+  <script src="/waitlist-admin.js?v=1" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -31,6 +33,7 @@ const page = `<!doctype html>
     <nav aria-label="Admin sections">
       <button type="button" data-view="catalog" aria-controls="catalog" aria-pressed="true">Products</button>
       <button type="button" data-view="order-panel" aria-controls="order-panel" aria-pressed="false">Orders</button>
+      <button type="button" data-view="waitlist-panel" aria-controls="waitlist-panel" aria-pressed="false">Waitlist</button>
     </nav>
     <a class="store-link" href="/shop">View storefront</a>
   </aside>
@@ -75,11 +78,36 @@ const page = `<!doctype html>
       </div></header>
       <div id="orders"></div>
     </section>
+    <section id="waitlist-panel" hidden aria-label="Waitlist">
+      <div class="panel waitlist-overview">
+        <header><div><h2>People waiting for the first drop</h2><p class="muted">Signups are saved here. Emails are not sent automatically.</p></div><a class="secondary" href="/waitlist" target="_blank" rel="noopener">Open signup page ↗</a></header>
+        <div class="waitlist-counts"><p><strong id="waitlist-total">—</strong><span>Total signups</span></p><p><strong id="waitlist-recent">—</strong><span>Joined in the last 7 days</span></p></div>
+        <div id="waitlist-interest-counts" class="waitlist-interest-counts" aria-label="Product interest totals"></div>
+      </div>
+      <div class="panel">
+        <form id="waitlist-filters" class="waitlist-filters">
+          <label>Search signups<input id="waitlist-search" type="search" placeholder="Email or name" maxlength="100"></label>
+          <label>Product interest<select id="waitlist-interest"><option value="">All interests</option></select></label>
+          <button class="secondary" type="submit">Search / refresh</button>
+          <a id="waitlist-export" class="secondary" href="/admin?waitlist=csv">Download CSV</a>
+        </form>
+        <p id="waitlist-status" role="status" class="muted"></p>
+        <div class="waitlist-table-wrap"><table class="waitlist-table"><thead><tr><th scope="col">Person</th><th scope="col">Interested in</th><th scope="col">Found us through</th><th scope="col">Joined</th></tr></thead><tbody id="waitlist-rows"></tbody></table></div>
+        <div class="waitlist-pagination"><button type="button" id="waitlist-prev" class="secondary" disabled>Previous</button><span id="waitlist-page"></span><button type="button" id="waitlist-next" class="secondary" disabled>Next</button></div>
+        <p class="muted">The CSV follows your filters and includes consent details and a personal unsubscribe link for each person. Include that link in any product or launch emails. Addresses have not been email verified.</p>
+      </div>
+    </section>
   </main>
 </body></html>`;
 
 export async function GET(request: Request) {
   if (!await authorized(request)) return deny();
+  const waitlist = new URL(request.url).searchParams.get("waitlist");
+  if (waitlist) {
+    if (!env.DB) return json({ error: "Database unavailable." }, 503);
+    try { return waitlist === "csv" ? waitlistCsv(request, env.DB) : json(await listWaitlist(request, env.DB)); }
+    catch { return json({ error: "The waitlist could not be loaded. Please try again." }, 503); }
+  }
   if (new URL(request.url).searchParams.get("data") !== "1") {
     return new Response(page, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
   }
