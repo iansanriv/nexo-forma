@@ -73,4 +73,5 @@
 .hero-showcase figcaption span{color:#5b625c}
 .home .mode-tabs{display:flex;flex-wrap:wrap}
 .home .mode-tabs button{flex:1 0 max-content}
-.home .demo-device[data-mode=transit] .demo-screen:after{opacity:.28}
+.hero-preview-link:is([data-open-mode="transit"],[data-open-mode="airport"]) .matrix-surface::after,
+.home .demo-device:is([data-mode="transit"],[data-mode="airport"]) .demo-screen::after { display: none; }
