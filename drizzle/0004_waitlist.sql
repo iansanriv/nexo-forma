@@ -1,0 +1,8 @@
+CREATE TABLE waitlist (
+  email TEXT PRIMARY KEY COLLATE NOCASE,
+  first_name TEXT NOT NULL,
+  interests TEXT NOT NULL,
+  source TEXT NOT NULL,
+  consent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  removal_hash TEXT NOT NULL UNIQUE
+);

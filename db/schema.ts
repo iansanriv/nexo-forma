@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const products = sqliteTable("products", {
@@ -83,3 +84,12 @@ export const shipments = sqliteTable("shipments", {
   uniqueIndex("shipments_transaction_unique").on(table.providerTransactionId),
   index("shipments_status_idx").on(table.status),
 ]);
+
+export const waitlist = sqliteTable("waitlist", {
+  email: text("email").primaryKey(),
+  firstName: text("first_name").notNull(),
+  interests: text("interests").notNull(),
+  source: text("source").notNull(),
+  consentAt: text("consent_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  removalHash: text("removal_hash").notNull().unique(),
+});

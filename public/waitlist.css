@@ -1,0 +1,21 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #253e33; background: #f7f6ee; font: 1rem/1.5 system-ui,sans-serif }
+header, main { max-width: 66rem; margin: auto; padding: 1.3rem clamp(1rem,4vw,3rem) }
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccd2c6 }
+a { color: inherit }
+.brand { display: flex; align-items: center; gap: .5rem; font-size: 1.45rem; font-weight: 750; text-decoration: none }
+.brand img { width: 2rem }
+main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: start; padding-block: 3rem }
+h1 { font: 500 clamp(2.8rem,6vw,4.2rem)/1 Georgia,serif; margin: 0 }
+form { display: grid; gap: 1rem }
+[hidden] { display: none }
+input:not([type=checkbox]) { display: block; width: 100%; padding: .7rem; border: 1px solid #788b7c; border-radius: .45rem; font: inherit }
+fieldset { margin: 0; padding: .75rem; border: 1px solid #adbaaa; border-radius: .45rem }
+#interests { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem }
+.check { display: flex; align-items: baseline; gap: .4rem }
+input[type=checkbox] { accent-color: #244f3b }
+button { background: #244f3b; color: white; border: 0; border-radius: .5rem; font: inherit; padding: .8rem; cursor: pointer }
+figure { margin: 1rem 0; padding: 2rem; border-radius: 1rem; background: #dce9e3 }
+canvas { width: 100%; image-rendering: pixelated; border: .7rem solid #252a28; border-radius: .5rem }
+figcaption { margin-top: .6rem }
+@media(max-width: 700px) { main { grid-template-columns: 1fr; gap: 1rem; padding-block: 2rem } }

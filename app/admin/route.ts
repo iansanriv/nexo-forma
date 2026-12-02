@@ -31,6 +31,7 @@ const page = `<!doctype html>
     <nav aria-label="Admin sections">
       <button type="button" data-view="catalog" aria-controls="catalog" aria-pressed="true">Products</button>
       <button type="button" data-view="order-panel" aria-controls="order-panel" aria-pressed="false">Orders</button>
+      <button type="button" data-view="waitlist-panel" aria-controls="waitlist-panel" aria-pressed="false">Waitlist</button>
     </nav>
     <a class="store-link" href="/shop">View storefront</a>
   </aside>
@@ -75,11 +76,22 @@ const page = `<!doctype html>
       </div></header>
       <div id="orders"></div>
     </section>
+    <section id="waitlist-panel" class="panel" hidden>
+      <header><h2>Launch signups</h2><button type="button" id="export-list">Download CSV</button></header>
+      <label>Search signups <input type="search" id="find-signup"></label>
+      <p id="list-status" role="status"></p><div id="signup-list"></div>
+    </section>
+    <script defer src="/waitlist-admin.js"></script>
   </main>
 </body></html>`;
 
 export async function GET(request: Request) {
   if (!await authorized(request)) return deny();
+  if (new URL(request.url).searchParams.get("data") === "waitlist") {
+    if (!env.DB) return json({ error: "Database unavailable." }, 503);
+    const rows = await env.DB.prepare("SELECT first_name,email,interests,source,consent_at FROM waitlist ORDER BY consent_at DESC,email").all();
+    return json(rows.results);
+  }
   if (new URL(request.url).searchParams.get("data") !== "1") {
     return new Response(page, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
   }
