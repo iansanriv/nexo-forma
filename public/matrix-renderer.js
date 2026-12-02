@@ -910,26 +910,27 @@ window.NexoMatrix = (() => {
   }
 
   function transit(P, s) {
-    const { station, line, destination, minutes } = travelRecord(s);
-    const accent = lineColors[line];
-    P.rect(0, 0, W, H, '#101d20');
-    P.rect(0, 0, 2, H, accent);
-    P.text(station, 5, 2, '#eff5ed');
-    P.text(line + ' LINE', 5, 10, accent);
-    P.text(destination.length > 11 ? destination : 'TO ' + destination, 5, 18, '#ffffff');
-    P.text('IN ' + minutes + ' MIN', 5, 26, '#ffffff');
+    const { line, destination, minutes } = travelRecord(s);
+    P.rect(0, 0, W, H, '#080c10');
+    // Keep route color in the marker. All lettering uses the same bright ink.
+    P.rect(3, 3, 4, 4, lineColors[line]);
+    P.text(line + ' LINE', 10, 2, '#ffffff');
+    P.text(minutes + ' MIN', 3, 11, '#ffffff', 1, 2);
+    const terminus = destination.length > 11 ? destination : 'TO ' + destination;
+    P.text(terminus, 3, 25, '#ffffff');
   }
 
   function airport(P, s) {
-    const { airport, departing, route, flight, status } = travelRecord(s);
-    P.rect(0, 0, W, H, '#101b2b');
-    P.rect(0, 0, W, 9, '#273a50');
-    P.text(airport + (departing ? ' DEPARTURES' : ' ARRIVALS'), 2, 2, '#ffffff');
-    P.text(departing ? 'TO' : 'FROM', 2, 13, '#e8c98d');
-    P.text(route, 22, 11, '#ffdc87', 1, 2);
-    P.line(2, 23, 61, 23, '#405268');
-    P.text(flight, 2, 26, '#ffffff');
-    P.text(status, 62 - P.textW(status), 26, status === 'Delayed' ? '#ffbc88' : '#b4eed3');
+    const { airport, departing, route, status } = travelRecord(s);
+    P.rect(0, 0, W, H, '#0b1420');
+    P.center(departing ? 'DEPARTURE' : 'ARRIVAL', 2, '#ffffff');
+    P.text(departing ? airport : route, 2, 11, '#ffe098', 1, 2);
+    P.text(departing ? route : airport, 40, 11, '#ffe098', 1, 2);
+    // The arrow has its own six-pixel gutter on either side.
+    P.line(28, 15, 35, 15, '#ffffff');
+    P.line(32, 12, 35, 15, '#ffffff');
+    P.line(32, 18, 35, 15, '#ffffff');
+    P.center(status, 25, '#ffffff');
   }
 
   // ---------------------------------------------------------------- entry
