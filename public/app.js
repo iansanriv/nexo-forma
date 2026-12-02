@@ -55,7 +55,15 @@
       transit: { mode: 'transit', station: 'clark', t: heroTime },
       airport: { mode: 'airport', airport: 'ORD', direction: 'arrivals', t: heroTime },
     };
-    if (once(el('hero-matrix'))) M.draw(el('hero-matrix'), heroState[heroMode]);
+    if (once(el('hero-matrix'))) {
+      const state = heroState[heroMode];
+      M.draw(el('hero-matrix'), state);
+      if (heroMode === 'transit' || heroMode === 'airport') {
+        const caption = el('hero-caption').querySelector('span');
+        const detail = M.travelRecord(state).caption;
+        if (caption.textContent !== detail) caption.textContent = detail;
+      }
+    }
     for (const c of minis) {
       if (!visible.has(c) && painted.has(c)) continue;
       painted.add(c);
@@ -177,8 +185,8 @@
     weather: ['A forecast that feels like home.', 'Explore sample weather on the Pacific coast of Hawaii, in snowy Alaska, and under the Arizona sun.'],
     park: ['Count down. Then go.', 'One program for the whole trip. Before your visit it counts the days with fireworks and a spinning Ferris wheel. On park day it switches to ride waits, each with its own little animated scene.'],
     sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.'],
-    transit: ['The next train at a glance.', 'Watch the train move across a station map while color-coded arrivals, destinations, and countdowns cycle through a compact CTA-style board.'],
-    airport: ['A flight board for your desk.', 'Choose an airport and arrivals or departures. Flight rows, gates, status lights, a moving aircraft, and a refresh timer give this its own airport-board rhythm.']
+    transit: ['The next train at a glance.', 'Choose a station to see each train’s line, destination and arrival time.'],
+    airport: ['A flight board for your desk.', 'Choose an airport and arrivals or departures. Each sample shows one flight, its route and its status.']
   };
   function setMode(next) {
     mode = next; panel.dataset.mode = mode; panel.setAttribute('aria-labelledby', 'tab-' + mode);
@@ -224,8 +232,7 @@
       const v = parkView(), ms = msLeft();
       text = v === 'countdown' ? (ms == null ? 'Choose a date to start the countdown.' : `${Math.max(1, Math.ceil(ms / 86400000))} days until park day.`) : `${M.RIDES[P.ride]}: ${P.waits[P.ride]} minute sample wait.`;
     } else if (mode === 'transit' || mode === 'airport') {
-      const spot = travelState();
-      text = mode === 'transit' ? 'Sample train arrival board for ' + el('transit-station').selectedOptions[0].textContent : 'Sample ' + spot.direction + ' board for ' + spot.airport;
+      text = M.travelRecord({ mode, ...travelState(), t: clock }).caption;
     } else {
       const league = el('sports-league').value, team = M.sportsTeams[league][el('sports-team').value];
       text = `${league} scoreboard concept for ${team[1]}, ${el('sports-view').value} view, sample data.`;
