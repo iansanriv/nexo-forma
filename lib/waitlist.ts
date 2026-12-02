@@ -4,9 +4,6 @@ export const WAITLIST_INTERESTS = [
   { id: "sports-fan", name: "Sports Fan" },
   { id: "chicago-trains", name: "Chicago Trains" },
   { id: "airport-flight-board", name: "Flight Board" },
-  { id: "coastal-live-cam", name: "Coastal Live Cam" },
-  { id: "printed-lamp", name: "Printed Lamps" },
-  { id: "controller-holder", name: "Controller Holders" },
 ] as const;
 export const WAITLIST_CONSENT = "2026-12-02-v1";
 export const WAITLIST_CONSENT_TEXT = "Email me Nexo Forma product and launch updates. I can leave the list at any time.";

@@ -49,7 +49,7 @@
     const carnival = { mode: 'park', parkView: 'countdown', msLeft: 24 * 86400000 - t % 60 * 1000, t: t % 7, palette };
     const scoreboard = { mode: 'sports', league: 'MLB', team: 0, sportsView: 'game', sportsSnapshot: 0, t, palette };
     const heroState = {
-      weather: { mode: 'weather', place: HERO[heroIdx][0], condition: HERO[heroIdx][1], t, sceneT: heroTime % 6 + 3, page: 0, palette, now: new Date() },
+      weather: { ...window.NexoWeatherPreview(heroTime), t, palette },
       park: { ...carnival, t: heroTime % 7 },
       sports: { ...scoreboard, t: heroTime },
       transit: { mode: 'transit', station: 'clark', t: heroTime },

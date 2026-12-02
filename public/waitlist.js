@@ -26,7 +26,7 @@
         const text = document.createElement('span'); text.textContent = item.name;
         label.append(input, text); el('interest-options').append(label);
       }
-    }).catch(() => { el('interest-options').textContent = 'You can join for general updates. Product choices are temporarily unavailable.'; });
+    }).catch(() => { el('interest-options').textContent = 'You can join for general updates. Software choices are temporarily unavailable.'; });
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -73,7 +73,7 @@
     if (!reduced.matches && !document.hidden) time += dt;
     if (now - lastDraw > 66 && window.NexoMatrix && removalToken === null && !document.hidden) {
       lastDraw = now;
-      window.NexoMatrix.draw(canvas, { mode: 'weather', place: 'nyc', condition: 'sun', page: 0, sceneT: 9, t: time, now: new Date() });
+      window.NexoMatrix.draw(canvas, window.NexoWeatherPreview(time));
     }
     requestAnimationFrame(frame);
   }
