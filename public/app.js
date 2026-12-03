@@ -39,9 +39,8 @@
     });
   }
   const SPORTS_REEL = ['MLB', 'NBA', 'NFL'];
-  function sportsReel(t) {
+  function sportsReel(t, league = SPORTS_REEL[Math.floor(t / 12) % SPORTS_REEL.length]) {
     const age = t % 12;
-    const league = SPORTS_REEL[Math.floor(t / 12) % SPORTS_REEL.length];
     const scoreAt = league === 'NBA' ? 1 : 2;
     const times = scoreAt === 1 ? [0, 4, 8, 10] : [0, 2, 5, 10];
     const snapshot = age >= times[3] ? 3 : age >= times[2] ? 2 : age >= times[1] ? 1 : 0;
@@ -163,24 +162,61 @@
   ridePick.addEventListener('change', () => { if (P.view === 'countdown') { P.view = 'parkday'; parkViewSel.value = 'parkday'; } showRide(Number(ridePick.value)); });
 
   // Sports
+  const leagueInput = el('sports-league'), teamInput = el('sports-team'), sportViewInput = el('sports-view');
+  const bundleInputs = [...document.querySelectorAll('[data-extra-program]')];
+  const programNames = { MLB: 'MLB', NBA: 'NBA', NFL: 'NFL', weather: 'Weather', park: 'Park Day' };
+  const bundle = { programs: [], started: 0, offset: 0 };
+  const favoriteTeams = {};
   const SP = { snapshot: 0, ticks: 0, changeAt: -99, teamAt: -99 };
-  function populateTeams() { el('sports-team').replaceChildren(...M.sportsTeams[el('sports-league').value].map((team, i) => new Option(team[1], String(i)))); }
+  function populateTeams() {
+    teamInput.replaceChildren(...M.sportsTeams[leagueInput.value].map((team, i) => new Option(team[1], String(i))));
+    teamInput.value = favoriteTeams[leagueInput.value] || '0';
+  }
   populateTeams();
+  function syncBundle() {
+    const primary = leagueInput.value;
+    for (const input of bundleInputs) input.disabled = input.dataset.extraProgram === primary;
+    bundle.programs = [primary, ...bundleInputs.filter(input => input.checked && !input.disabled).map(input => input.dataset.extraProgram)];
+    bundle.started = clock;
+    bundle.offset = 0;
+    el('sports-next-program').hidden = bundle.programs.length < 2;
+    el('sports-update').hidden = sportViewInput.value !== 'game' || bundle.programs.length > 1;
+  }
+  function activeProgram(t) {
+    const elapsed = t - bundle.started;
+    const index = (bundle.offset + Math.floor(elapsed / 12)) % bundle.programs.length;
+    return { id: bundle.programs[index], index, age: elapsed % 12 };
+  }
+  function bundleState(base, program) {
+    const { id, age } = program;
+    if (id === 'weather') return { ...base, mode: 'weather', place: W.place, condition: W.condition, sceneT: age, page: W.page };
+    if (id === 'park') return { ...base, mode: 'park', parkView: parkView(), msLeft: msLeft() ?? 24 * 86400000, ride: P.ride, rideT: age, waits: P.waits, prevWaits: P.waits };
+    const view = id === leagueInput.value ? sportViewInput.value : 'game';
+    return { ...base, ...sportsReel(age, id), sportsView: view, team: favoriteTeams[id] || 0, sportsTeamT: age };
+  }
+  for (const input of bundleInputs) input.addEventListener('change', syncBundle);
+  el('sports-next-program').addEventListener('click', () => {
+    bundle.offset = (activeProgram(clock).index + 1) % bundle.programs.length;
+    bundle.started = clock;
+    describeSoon();
+  });
   function updateSports() {
     SP.snapshot = 0; SP.ticks = clock; SP.changeAt = -99;
-    const view = el('sports-view').value; el('sports-update').hidden = view !== 'game';
+    const view = sportViewInput.value;
     el('sports-description').textContent = {
       game: 'Your team leads the board in its colors. Watch for a home run, a three-pointer, or a touchdown. Use Next score update to advance the sample game.',
       next: 'Between games: the next matchup and local start time. This preview uses a fictional time.',
       final: 'After the game: the final result stays on display. Sample result shown.',
       offseason: 'Your team stays on screen: a sample season record alternates with the next-season view. Unannounced dates show as TBA.'
     }[view];
+    syncBundle();
     describeSoon();
   }
   function nextScore() { if (SP.snapshot < 3) { SP.snapshot++; SP.changeAt = clock; } else { SP.snapshot = 0; SP.changeAt = -99; } SP.ticks = clock; describeSoon(); }
   el('sports-update').addEventListener('click', nextScore);
-  el('sports-league').addEventListener('change', () => { populateTeams(); updateSports(); SP.teamAt = clock; });
-  el('sports-team').addEventListener('change', () => { updateSports(); SP.teamAt = clock; }); el('sports-view').addEventListener('change', updateSports);
+  leagueInput.addEventListener('change', () => { populateTeams(); updateSports(); SP.teamAt = clock; });
+  teamInput.addEventListener('change', () => { favoriteTeams[leagueInput.value] = teamInput.value; updateSports(); SP.teamAt = clock; });
+  sportViewInput.addEventListener('change', updateSports);
   updateSports();
 
   const travelState = () => ({
@@ -207,7 +243,7 @@
     el('mode-heading').textContent = COPY[mode][0]; el('mode-description').textContent = COPY[mode][1];
     el('demo-status').textContent = tabs.find(t => t.dataset.mode === mode).textContent + ' preview selected.';
     if (mode === 'park') P.rideAt = clock;
-    if (mode === 'sports') { SP.ticks = clock; SP.teamAt = clock; }
+    if (mode === 'sports') { SP.ticks = clock; SP.teamAt = clock; syncBundle(); }
     describeSoon();
   }
   tabs.forEach((tab, i) => {
@@ -246,8 +282,9 @@
     } else if (mode === 'transit' || mode === 'airport') {
       text = M.travelRecord({ mode, ...travelState(), t: clock }).caption;
     } else {
-      const league = el('sports-league').value, team = M.sportsTeams[league][el('sports-team').value];
-      text = `${league} scoreboard concept for ${team[1]}, ${el('sports-view').value} view, sample data.`;
+      const { id } = activeProgram(clock);
+      const team = M.sportsTeams[id]?.[favoriteTeams[id] || 0];
+      text = team ? `${id} scoreboard for ${team[1]}, sample data.` : `${programNames[id]} bundle preview, sample data.`;
     }
     canvas.setAttribute('aria-label', '64 by 32 LED matrix. ' + text);
   }
@@ -273,7 +310,7 @@
         }
         if (rt > 8) showRide(P.ride + 1);
       }
-      if (mode === 'sports' && el('sports-view').value === 'game' && SP.snapshot < 3 && t - SP.ticks >= 6) nextScore();
+      if (mode === 'sports' && bundle.programs.length === 1 && sportViewInput.value === 'game' && SP.snapshot < 3 && t - SP.ticks >= 6) nextScore();
     }
     const base = { palette, t, now: new Date() };
     let state;
@@ -285,7 +322,15 @@
     } else if (mode === 'transit' || mode === 'airport') {
       state = { ...base, mode, ...travelState() };
     } else {
-      state = { ...base, mode, league: el('sports-league').value, team: el('sports-team').value, sportsView: el('sports-view').value, sportsSnapshot: SP.snapshot, sportsChangeT: t - SP.changeAt, sportsTeamT: t - SP.teamAt, sportsReducedMotion: paused };
+      const program = activeProgram(t);
+      const inBundle = bundle.programs.length > 1;
+      const status = inBundle ? `Showing ${programNames[program.id]} (${program.index + 1} of ${bundle.programs.length})` : '';
+      const statusEl = el('sports-program-status');
+      if (statusEl.textContent !== status) statusEl.textContent = status;
+      state = inBundle ? bundleState(base, program) : {
+        ...base, mode, league: leagueInput.value, team: teamInput.value, sportsView: sportViewInput.value,
+        sportsSnapshot: SP.snapshot, sportsChangeT: t - SP.changeAt, sportsTeamT: t - SP.teamAt, sportsReducedMotion: paused
+      };
     }
     M.draw(el('led-canvas'), state);
     drawStatic(t, 'cosmic');

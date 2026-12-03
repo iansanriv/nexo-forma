@@ -731,7 +731,43 @@ window.NexoMatrix = (() => {
     return d > 1 ? [d + ' RUNS', 'SCORE!'] : ['RUN', 'SCORES!'];
   }
   const SCORE_BG = '#060912', SCORE_PANEL = '#111a29', SCORE_LINE = '#243249';
-  const SCORE_SPARKS = [-3, 3, -1, 4, -4, 1, 2, -2];
+  const SPORTS_STAGE = {
+    MLB: { bg: '#091120', deck: '#182d40', rail: '#496a80', floor: '#263b4a', line: '#a6bac8' },
+    NBA: { bg: '#190e20', deck: '#332240', rail: '#6f4d76', floor: '#7c442b', line: '#ffd095' },
+    NFL: { bg: '#0d1021', deck: '#232b4b', rail: '#55638a', floor: '#292957', line: '#a7aada' },
+  };
+  const SCORE_SPARKS = [-6, 3, -2, 6, -4, 1, 5, -1];
+  const ATHLETE = [
+    '..HH...', '..HH...', '...J...', '.JJJJS.', 'S.JJ...', '..JJ...',
+    '..PPP..', '..P.P..', '.P..P..', '.P...P.', 'SS...SS',
+  ];
+
+  function athlete(P, x, y, col, stride) {
+    const ink = { H: '#efbc96', J: col, P: '#a4aec1', S: '#f4e7d3' };
+    ATHLETE.forEach((row, dy) => {
+      for (let dx = 0; dx < row.length; dx++) {
+        const tone = ink[row[dx]];
+        if (tone) P.px(x + dx + (dy > 7 ? stride * (dx < 3 ? -1 : 1) : 0), y + dy, tone);
+      }
+    });
+  }
+
+  function arena(P, league, frame, col, col2) {
+    const stage = SPORTS_STAGE[league];
+    P.rect(0, 0, W, H, stage.bg);
+    P.rect(0, 9, W, 13, stage.deck);
+    P.rect(0, 13, W, 1, stage.rail);
+    P.rect(0, 20, W, 1, stage.rail);
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 19) % W, y = 10 + (i * 7) % 10;
+      P.px(x, y, i % 3 ? stage.rail : col2, (i + frame) % 9 === 0 ? .8 : .35);
+    }
+    P.rect(0, 22, W, 10, stage.floor);
+    P.line(0, 23, 63, 23, stage.line, .6);
+    for (let x = 4; x < W; x += 12) P.line(x, 25, x - 4, 31, stage.line, .35);
+    P.rect(0, 8, 11, 1, col);
+    P.rect(53, 8, 11, 1, col2);
+  }
 
   // Big words: 3x5 font at double size, one or two lines, centered.
   function shout(P, lines, y0, col, a) {
@@ -770,38 +806,49 @@ window.NexoMatrix = (() => {
   // One fixed-size effect per sport. Frame positions use integer steps so the
   // same animation can be drawn with HUB75 pixel, line and rectangle calls.
   function scoringPlay(P, league, frame, col, col2) {
-    const x = 8 + frame * 2;
+    arena(P, league, frame, col, col2);
     if (league === 'MLB') {
-      P.line(2, 27, 61, 27, SCORE_LINE);
-      P.line(9, 25, 16, 18, col);
-      P.rect(50, 19, 12, 7, SCORE_PANEL);
-      P.line(50, 18, 61, 18, col);
-      const y = 5 + Math.floor((frame - 12) ** 2 / 9);
-      P.line(x - 6, 5 + Math.floor((frame - 15) ** 2 / 9), x, y, col);
-      P.disc(x, y, 1, '#fff5dd');
+      P.rect(52, 15, 12, 8, '#152232');
+      P.rect(52, 15, 12, 1, '#ffc16d');
+      P.line(57, 7, 57, 15, '#ffc16d');
+      P.line(8, 29, 42, 23, '#e4d5ad', .8);
+      athlete(P, 5, 16, col, 0);
+      const flight = Math.max(0, frame - 3), x = 13 + flight * 2;
+      const y = 9 + Math.floor((flight - 14) ** 2 / 20);
+      P.line(10, 21, frame < 4 ? 8 : 16, frame < 4 ? 14 : 18, '#e9aa65');
+      if (frame >= 3) {
+        P.line(x - 5, y + (flight < 14 ? 2 : -1), x, y, col);
+        P.disc(x, y, 1, '#fff5dd');
+      }
     } else if (league === 'NBA') {
-      P.line(52, 5, 52, 15, col2);
-      P.line(44, 14, 52, 14, '#ff8051');
-      P.line(45, 15, 47, 20, '#94a2b7');
-      P.line(51, 15, 49, 20, '#94a2b7');
-      const y = Math.min(23, 5 + Math.floor((frame - 10) ** 2 / 10));
-      const ballX = Math.min(x, 48);
-      P.disc(ballX, y, 2, '#f89b55');
-      P.px(ballX, y, '#572a28');
+      P.rect(47, 23, 17, 8, '#934c4c');
+      P.line(46, 23, 46, 31, '#f9d9ab');
+      athlete(P, 8, 17 - (frame < 6 ? Math.min(frame, 6 - frame) : 0), col, 0);
+      P.line(54, 11, 54, 19, '#e5ddea');
+      P.line(45, 17, 54, 17, '#ff8051');
+      P.line(45, 18, 48, 22, '#d3c5d9');
+      P.line(53, 18, 50, 22, '#d3c5d9');
+      P.line(48, 22, 50, 22, '#d3c5d9');
+      const x = Math.min(49, 13 + frame * 2);
+      const y = frame < 23 ? 9 + Math.floor((frame - 9) ** 2 / 10) : 29 - (frame - 23);
+      P.disc(x, y, 2, '#f89b55'); P.line(x - 1, y + 1, x + 1, y - 1, '#783027');
     } else {
-      for (let mark = 8; mark < 48; mark += 9) P.line(mark, 19, mark, 25, SCORE_LINE);
-      P.rect(50, 10, 14, 17, SCORE_PANEL);
-      P.line(50, 10, 50, 26, col2);
-      P.line(x - 7, 16, x, 16, col);
-      P.rect(x - 2, 14, 5, 3, '#b97048');
-      P.line(x - 1, 15, x + 1, 15, '#fff5dd');
+      P.rect(50, 23, 14, 9, '#47365d');
+      P.line(50, 23, 50, 31, '#ffffff');
+      for (let x = 53; x < 63; x += 4) P.line(x, 28, x + 2, 25, col2, .6);
+      const x = Math.min(52, 4 + frame * 2), stride = Math.floor(frame / 2) % 2;
+      athlete(P, Math.max(0, x - 15), 18, '#8896ba', 1 - stride);
+      athlete(P, x, 17 - stride, col, stride);
+      P.rect(x + 5, 20 - stride, 5, 3, '#b97048');
+      P.line(x + 6, 21 - stride, x + 8, 21 - stride, '#fff5dd');
     }
   }
 
   function scoreBurst(P, frame, col, col2) {
     for (let i = 0; i < SCORE_SPARKS.length; i++) {
-      const dx = 2 + frame * 2 + i % 3, y = 16 + SCORE_SPARKS[i] * (1 + Math.floor(frame / 5));
-      P.px(30 - dx, y, col); P.px(33 + dx, y, col2);
+      const dx = (frame * (i % 3 + 1) + i * 3) % 26;
+      const y = 15 + Math.floor(SCORE_SPARKS[i] * (4 + frame) / 9);
+      P.rect(28 - dx, y, 2, 1, col); P.rect(34 + dx, 30 - y, 2, 1, col2);
     }
   }
 
@@ -813,7 +860,9 @@ window.NexoMatrix = (() => {
 
     // Team intro: plays when the owner picks a team.
     if (!s.sportsReducedMotion && view === 'game' && teamT < 1.2) {
+      arena(P, league, Math.floor(teamT * 20), col, col2);
       teamBar(P, t, team, league + ' / ' + ab);
+      P.rect(0, 11, W, 12, SCORE_BG);
       shout(P, [nick], 12, col, 1);
       const width = Math.min(60, Math.floor(teamT * 100));
       P.rect(2, 26, width, 1, col); P.rect(W - 2 - width, 28, width, 1, col2);
@@ -822,7 +871,7 @@ window.NexoMatrix = (() => {
 
     if (view === 'offseason') {
       teamBar(P, t, team, league + ' OFFSEASON');
-      const k = t % 8, a = Math.min(1, (k % 4) * 4, (4 - k % 4) * 4);
+      const k = t % 8, a = s.sportsReducedMotion ? 1 : Math.min(1, (k % 4) * 4, (4 - k % 4) * 4);
       if (k < 4) { shout(P, [nick], 10, col, a); P.center({ NBA: '48-34 RECORD', MLB: '92-70 RECORD', NFL: '11-6 RECORD' }[league], 24, col2, a); }
       else { P.center('SEE YOU', 10, '#ffffff', a); P.center('NEXT SEASON', 17, col, a); P.center('DATE TBA', 24, col2, a * .8); }
       return;
@@ -843,14 +892,16 @@ window.NexoMatrix = (() => {
     const ch = s.sportsReducedMotion ? 99 : s.sportsChangeT ?? 99;
     const mine = snap.s[0] - before.s[0], theirs = snap.s[1] - before.s[1];
     const won = view === 'final' && snap.s[0] > snap.s[1];
-    if (view === 'game' && mine > 0 && ch < 2.7) {
-      if (ch < 1.2) {
-        teamBar(P, t, team, league + ' / ' + ab);
+    if (view === 'game' && mine > 0 && ch < 3.2) {
+      if (ch < 1.4) {
         scoringPlay(P, league, Math.floor(ch * 20), col, col2);
+        teamBar(P, t, team, league + ' / ' + ab);
       } else {
-        const frame = Math.floor((ch - 1.2) * 20);
+        const frame = Math.floor((ch - 1.4) * 20);
         const word = scoreWord(league, mine, snap);
-        if (frame < 13) scoreBurst(P, frame, col, col2);
+        P.rect(0, 0, W, H, SPORTS_STAGE[league].bg);
+        scoreBurst(P, frame, col, col2);
+        P.rect(4, 2, 56, 23, SPORTS_STAGE[league].deck);
         const rail = Math.min(W, frame * 6 + 6);
         P.rect(0, 0, rail, 1, col); P.rect(W - rail, 31, rail, 1, col2);
         shout(P, word, word.length === 1 ? 10 : 3, '#f5f7ff', 1);
@@ -858,19 +909,23 @@ window.NexoMatrix = (() => {
       }
       return;
     }
+    const stage = SPORTS_STAGE[league];
+    P.rect(0, 0, W, H, stage.bg);
     teamBar(P, t, team, view === 'final' ? (won ? nick + ' WIN!' : 'FINAL') : league + ' SCOREBOARD');
 
     if (league === 'MLB') {
       // Stadium-style board: two score rows, the diamond, and the count.
       const row = (y, tm, v, b, me) => {
         const flash = v !== b && ch < 2.5 ? (1 - ch / 2.5) : 0;
-        if (me) P.rect(0, y - 1, 37, 10, tm[2], .16 + flash * .3); else if (flash) P.rect(0, y - 1, 37, 10, tm[2], flash * .25);
+        P.rect(0, y - 1, 37, 9, stage.deck);
+        P.rect(0, y - 1, 37, 9, tm[2], (me ? .15 : .05) + flash * .3);
         P.rect(0, y - 1, 2, 10, tm[2], me ? 1 : .45);
         P.text(tm[0], 4, y + 2, me ? tm[2] : mix(tm[2], '#5d6b7d', .5));
         const str = String(v); P.big(str, 35 - P.bigW(str), y, me ? '#ffffff' : '#9aa7b8', me ? tm[2] : '#5d6b7d');
       };
       row(8, team, snap.s[0], before.s[0], true); row(18, opp, snap.s[1], before.s[1], false);
       P.line(38, 8, 38, 30, '#1c2a3d');
+      P.rect(40, 8, 24, 18, stage.deck);
       diamond(P, t, snap);
       // inning + count
       P.rect(0, 27, 37, 5, SCORE_PANEL);
@@ -885,14 +940,16 @@ window.NexoMatrix = (() => {
     } else {
       const half = (x0, tm, v, b, me) => {
         const flash = v !== b && ch < 2.5 ? (1 - ch / 2.5) : 0;
-        if (me) P.rect(x0, 8, 31, 17, tm[2], .14 + flash * .3); else if (flash) P.rect(x0, 8, 31, 17, tm[2], flash * .25);
+        P.rect(x0, 8, 31, 17, stage.deck);
+        P.rect(x0, 8, 31, 17, tm[2], (me ? .21 : .12) + flash * .3);
+        P.rect(x0 + 3, 8, 25, 1, tm[2], .8);
         const str = String(v), bx = x0 + Math.floor((31 - P.bigW(str)) / 2);
-        P.big(str, bx, 10, me ? '#ffffff' : '#9aa7b8', me ? tm[2] : '#5d6b7d');
-        P.text(tm[0], x0 + Math.floor((31 - P.textW(tm[0])) / 2), 20, me ? tm[2] : mix(tm[2], '#5d6b7d', .5));
+        P.big(str, bx, 10, '#ffffff', mix('#ffffff', tm[2], .5));
+        P.text(tm[0], x0 + Math.floor((31 - P.textW(tm[0])) / 2), 20, tm[2]);
       };
       half(0, team, snap.s[0], before.s[0], true); half(33, opp, snap.s[1], before.s[1], false);
       P.rect(31, 8, 2, 17, SCORE_LINE);
-      P.rect(0, 25, W, 7, SCORE_PANEL);
+      P.rect(0, 25, W, 7, league === 'NBA' ? '#4c2933' : '#283450');
       if (view === 'game') { P.disc(3, 28, 1, '#ff3b3b', .55 + .45 * Math.sin(t * 4)); P.text(snap.st, 7, 26, '#cbd9e7'); }
       else P.center(snap.st, 26, '#cbd9e7');
       if (view === 'game' && theirs > 0 && ch < 1.5) {

@@ -75,3 +75,14 @@
 .home .mode-tabs button{flex:1 0 max-content}
 .hero-preview-link:is([data-open-mode="transit"],[data-open-mode="airport"]) .matrix-surface::after,
 .home .demo-device:is([data-mode="transit"],[data-mode="airport"]) .demo-screen::after { opacity: .22; }
+
+/* Sports bundle controls */
+#sports-bundle{margin:16px 0;padding:0 12px;border:1px solid #b8adce;border-radius:14px}
+#sports-bundle summary{cursor:pointer;font-weight:650;padding:11px 0}
+#sports-bundle fieldset{display:flex;flex-wrap:wrap;gap:0 14px;margin:0 0 10px;padding:0;border:0}
+#sports-bundle legend{font-size:.8rem;margin-bottom:2px}
+#sports-bundle label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0}
+#sports-bundle input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:#4c397d}
+#sports-bundle p{margin:0 0 10px}
+#sports-next-program{margin-bottom:10px}
+#sports-program-status:empty{display:none}
