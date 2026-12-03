@@ -19,7 +19,7 @@
   const heroDetails = {
     weather: ['Weather Display', 'Animated scenery and conditions'],
     park: ['Park Day', 'Trip countdown with fireworks'],
-    sports: ['Sports Fan', 'Team colors and scores'],
+    sports: ['Sports Fan', 'MLB / NBA / NFL sample games'],
     transit: ['Chicago Trains', 'Next trains by line'],
     airport: ['Airport', 'Arrivals and departures'],
   };
@@ -38,6 +38,19 @@
       link.setAttribute('aria-label', 'Try ' + title);
     });
   }
+  const SPORTS_REEL = ['MLB', 'NBA', 'NFL'];
+  function sportsReel(t) {
+    const age = t % 12;
+    const league = SPORTS_REEL[Math.floor(t / 12) % SPORTS_REEL.length];
+    const scoreAt = league === 'NBA' ? 1 : 2;
+    const times = scoreAt === 1 ? [0, 4, 8, 10] : [0, 2, 5, 10];
+    const snapshot = age >= times[3] ? 3 : age >= times[2] ? 2 : age >= times[1] ? 1 : 0;
+    return {
+      mode: 'sports', league, team: 0, t: age, sportsSnapshot: snapshot,
+      sportsChangeT: snapshot && !paused ? age - times[snapshot] : 99,
+      sportsReducedMotion: paused
+    };
+  }
   function drawStatic(t, palette) {
     const once = canvas => {
       if (!canvas || (painted.has(canvas) && !visible.has(canvas))) return false;
@@ -47,11 +60,10 @@
     const heroTime = t - heroStarted;
     const heroIdx = Math.floor(heroTime / 6) % HERO.length;
     const carnival = { mode: 'park', parkView: 'countdown', msLeft: 24 * 86400000 - t % 60 * 1000, t: t % 7, palette };
-    const scoreboard = { mode: 'sports', league: 'MLB', team: 0, sportsView: 'game', sportsSnapshot: 0, t, palette };
     const heroState = {
       weather: { ...window.NexoWeatherPreview(heroTime), t, palette },
       park: { ...carnival, t: heroTime % 7 },
-      sports: { ...scoreboard, t: heroTime },
+      sports: sportsReel(heroTime),
       transit: { mode: 'transit', station: 'clark', t: heroTime },
       airport: { mode: 'airport', airport: 'ORD', direction: 'arrivals', t: heroTime },
     };
@@ -71,7 +83,7 @@
     }
     if (once(el('weather-card-matrix'))) M.draw(el('weather-card-matrix'), { mode: 'weather', place: 'anchorage', condition: 'snow', t, sceneT: 9, page: 0, palette, now: new Date() });
     if (once(el('park-card-matrix'))) M.draw(el('park-card-matrix'), carnival);
-    if (once(el('sports-card-matrix'))) M.draw(el('sports-card-matrix'), scoreboard);
+    if (once(el('sports-card-matrix'))) M.draw(el('sports-card-matrix'), sportsReel(t));
   }
   // Only animate canvases that are on screen.
   const visible = new Set(), painted = new WeakSet();
@@ -158,7 +170,7 @@
     SP.snapshot = 0; SP.ticks = clock; SP.changeAt = -99;
     const view = el('sports-view').value; el('sports-update').hidden = view !== 'game';
     el('sports-description').textContent = {
-      game: 'Your team is always on the left, in its colors. When they score, the whole screen celebrates. Baseball shows the bases, balls, strikes, and outs like a stadium board. A new sample update arrives every 15 seconds.',
+      game: 'Your team leads the board in its colors. Watch for a home run, a three-pointer, or a touchdown. Use Next score update to advance the sample game.',
       next: 'Between games: the next matchup and local start time. This preview uses a fictional time.',
       final: 'After the game: the final result stays on display. Sample result shown.',
       offseason: 'Your team stays on screen: a sample season record alternates with the next-season view. Unannounced dates show as TBA.'
@@ -184,8 +196,8 @@
   const COPY = {
     weather: ['A forecast that feels like home.', 'Explore sample weather on the Pacific coast of Hawaii, in snowy Alaska, and under the Arizona sun.'],
     park: ['Count down. Then go.', 'One program for the whole trip. Before your visit it counts the days with fireworks and a spinning Ferris wheel. On park day it switches to ride waits, each with its own little animated scene.'],
-    sports: ['Your team. Your colors. Your scoreboard.', 'Pick your team and the whole display becomes theirs: team colors, a GO header, and a celebration every time they score. Baseball fans get the bases, balls, strikes, and outs.'],
-    transit: ['The next train at a glance.', 'Choose a station to see each train’s line, destination and arrival time.'],
+    sports: ['Your team. Your colors. Your scoreboard.', 'Choose MLB, NBA, or NFL. Follow the game on the scoreboard, then watch it come alive when your team scores.'],
+    transit: ['The next train at a glance.', "Choose a station to see each train's line, destination and arrival time."],
     airport: ['A flight board for your desk.', 'Choose an airport and arrivals or departures. Each sample shows one flight, its route and its status.']
   };
   function setMode(next) {
@@ -195,7 +207,7 @@
     el('mode-heading').textContent = COPY[mode][0]; el('mode-description').textContent = COPY[mode][1];
     el('demo-status').textContent = tabs.find(t => t.dataset.mode === mode).textContent + ' preview selected.';
     if (mode === 'park') P.rideAt = clock;
-    if (mode === 'sports') { SP.ticks = clock + 2.8; SP.teamAt = clock; }
+    if (mode === 'sports') { SP.ticks = clock; SP.teamAt = clock; }
     describeSoon();
   }
   tabs.forEach((tab, i) => {
@@ -261,7 +273,7 @@
         }
         if (rt > 8) showRide(P.ride + 1);
       }
-      if (mode === 'sports' && el('sports-view').value === 'game' && SP.snapshot < 3 && t - SP.ticks >= 15) nextScore();
+      if (mode === 'sports' && el('sports-view').value === 'game' && SP.snapshot < 3 && t - SP.ticks >= 6) nextScore();
     }
     const base = { palette, t, now: new Date() };
     let state;
@@ -273,7 +285,7 @@
     } else if (mode === 'transit' || mode === 'airport') {
       state = { ...base, mode, ...travelState() };
     } else {
-      state = { ...base, mode, league: el('sports-league').value, team: el('sports-team').value, sportsView: el('sports-view').value, sportsSnapshot: SP.snapshot, sportsChangeT: t - SP.changeAt, sportsTeamT: t - SP.teamAt };
+      state = { ...base, mode, league: el('sports-league').value, team: el('sports-team').value, sportsView: el('sports-view').value, sportsSnapshot: SP.snapshot, sportsChangeT: t - SP.changeAt, sportsTeamT: t - SP.teamAt, sportsReducedMotion: paused };
     }
     M.draw(el('led-canvas'), state);
     drawStatic(t, 'cosmic');

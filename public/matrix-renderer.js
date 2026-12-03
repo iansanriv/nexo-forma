@@ -723,14 +723,15 @@ window.NexoMatrix = (() => {
       { s: [6, 2], inn: 7, top: true, bases: [0, 0, 0], b: 2, k: 2, o: 2 }
     ]
   };
-  const FINAL = { NBA: { s: [108, 102], st: 'FINAL' }, MLB: { s: [5, 3], st: 'FINAL', inn: 9, top: false, bases: [0, 0, 0], b: 0, k: 0, o: 3 }, NFL: { s: [28, 24], st: 'FINAL' } };
+  const FINAL = { NBA: { s: [108, 102], st: 'FINAL' }, MLB: { s: [7, 3], st: 'FINAL', inn: 9, top: false, bases: [0, 0, 0], b: 0, k: 0, o: 3 }, NFL: { s: [28, 20], st: 'FINAL' } };
   function scoreWord(league, d, snap) {
     if (snap.word) return snap.word;
     if (league === 'NBA') return d >= 3 ? ['3', 'POINTER!'] : ['BUCKET!'];
-    if (league === 'NFL') return d >= 6 ? ['TOUCH', 'DOWN!'] : d === 3 ? ['FIELD', 'GOAL!'] : ['SAFETY!'];
+    if (league === 'NFL') return d >= 6 ? ['TOUCH', 'DOWN!'] : d === 3 ? ['FIELD', 'GOAL!'] : d === 2 ? ['2 POINTS'] : ['EXTRA', 'POINT!'];
     return d > 1 ? [d + ' RUNS', 'SCORE!'] : ['RUN', 'SCORES!'];
   }
-  const INK = '#08101e';
+  const SCORE_BG = '#060912', SCORE_PANEL = '#111a29', SCORE_LINE = '#243249';
+  const SCORE_SPARKS = [-3, 3, -1, 4, -4, 1, 2, -2];
 
   // Big words: 3x5 font at double size, one or two lines, centered.
   function shout(P, lines, y0, col, a) {
@@ -740,21 +741,16 @@ window.NexoMatrix = (() => {
       P.text(ln, x + 1, y + 1, '#000000', a * .8, sc); P.text(ln, x, y, col, a, sc);
     });
   }
-  function confetti(P, t, k, cols, a, n = 34) {
-    for (let i = 0; i < n; i++) {
-      const x = wrap(rnd(i) * W + Math.sin(t * 3 + i) * 2, W), y = wrap(rnd(i + 9) * H + k * (9 + rnd(i + 3) * 14), H);
-      P.px(x, y, cols[i % cols.length], a * (.6 + .4 * Math.sin(t * 9 + i)));
-    }
-  }
   function teamBar(P, t, team, text) {
     const [, , col, col2] = team;
-    P.rect(0, 0, W, 7, col);
-    for (let x = 0; x < W; x += 4) P.px(wrap(x - t * 6, W), 6, col2, .7);
-    const sh = wrap(t * 26, 120) - 20; for (let d = 0; d < 4; d++) P.rect(sh + d, 0, 1, 6, '#ffffff', .22 - d * .05);
-    P.center(text, 1, INK);
+    P.rect(0, 0, W, 7, SCORE_PANEL);
+    P.rect(0, 0, 2, 6, col); P.rect(W - 2, 0, 2, 6, col2);
+    P.rect(0, 6, W, 1, SCORE_LINE);
+    P.rect(Math.floor(t * 16) % (W - 4), 6, 5, 1, col);
+    P.center(text, 1, '#f5f7ff');
   }
 
-  function diamond(P, t, snap, col) {
+  function diamond(P, t, snap) {
     const cx = 51, cy = 16, bases = [[cx + 7, cy], [cx, cy - 7], [cx - 7, cy]];
     // base paths
     const path = [[cx, cy + 7], ...bases, [cx, cy + 7]];
@@ -762,35 +758,65 @@ window.NexoMatrix = (() => {
     P.px(cx, cy + 7, '#e8eef6'); P.px(cx - 1, cy + 7, '#e8eef6', .6); P.px(cx + 1, cy + 7, '#e8eef6', .6);
     P.disc(cx, cy, 1, '#2a3a50');
     bases.forEach(([x, y], i) => {
-      const on = snap.bases && snap.bases[i], pulse = .75 + .25 * Math.sin(t * 5 + i * 1.3);
-      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const on = snap.bases[i], pulse = (Math.floor(t * 5) + i) % 4 === 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const d = Math.abs(dx) + Math.abs(dy);
-        if (on) {
-          if (d <= 2) P.px(x + dx, y + dy, d === 0 ? '#ffffff' : d === 1 ? '#fff3b0' : '#ffd23f', pulse);
-          else if (d <= 4) P.px(x + dx, y + dy, '#ffd23f', (d === 3 ? .28 : .12) * pulse);
-        } else if (d === 2) P.px(x + dx, y + dy, '#4a5f7c');
+        if (on && d <= 2) P.px(x + dx, y + dy, d === 0 || pulse ? '#fff3b0' : '#ffd23f');
+        else if (d === 2) P.px(x + dx, y + dy, '#4a5f7c');
       }
     });
   }
 
+  // One fixed-size effect per sport. Frame positions use integer steps so the
+  // same animation can be drawn with HUB75 pixel, line and rectangle calls.
+  function scoringPlay(P, league, frame, col, col2) {
+    const x = 8 + frame * 2;
+    if (league === 'MLB') {
+      P.line(2, 27, 61, 27, SCORE_LINE);
+      P.line(9, 25, 16, 18, col);
+      P.rect(50, 19, 12, 7, SCORE_PANEL);
+      P.line(50, 18, 61, 18, col);
+      const y = 5 + Math.floor((frame - 12) ** 2 / 9);
+      P.line(x - 6, 5 + Math.floor((frame - 15) ** 2 / 9), x, y, col);
+      P.disc(x, y, 1, '#fff5dd');
+    } else if (league === 'NBA') {
+      P.line(52, 5, 52, 15, col2);
+      P.line(44, 14, 52, 14, '#ff8051');
+      P.line(45, 15, 47, 20, '#94a2b7');
+      P.line(51, 15, 49, 20, '#94a2b7');
+      const y = Math.min(23, 5 + Math.floor((frame - 10) ** 2 / 10));
+      const ballX = Math.min(x, 48);
+      P.disc(ballX, y, 2, '#f89b55');
+      P.px(ballX, y, '#572a28');
+    } else {
+      for (let mark = 8; mark < 48; mark += 9) P.line(mark, 19, mark, 25, SCORE_LINE);
+      P.rect(50, 10, 14, 17, SCORE_PANEL);
+      P.line(50, 10, 50, 26, col2);
+      P.line(x - 7, 16, x, 16, col);
+      P.rect(x - 2, 14, 5, 3, '#b97048');
+      P.line(x - 1, 15, x + 1, 15, '#fff5dd');
+    }
+  }
+
+  function scoreBurst(P, frame, col, col2) {
+    for (let i = 0; i < SCORE_SPARKS.length; i++) {
+      const dx = 2 + frame * 2 + i % 3, y = 16 + SCORE_SPARKS[i] * (1 + Math.floor(frame / 5));
+      P.px(30 - dx, y, col); P.px(33 + dx, y, col2);
+    }
+  }
+
   function sports(P, s) {
-    const t = s.t || 0, [accent, secondary] = s.colors;
+    const t = s.sportsReducedMotion ? 0 : s.t || 0;
     const league = s.league || 'NBA', teams = sportsTeams[league], idx = Number(s.team) || 0, team = teams[idx], opp = teams[(idx + 1) % teams.length], view = s.sportsView || 'game';
     const [ab, , col, col2, nick] = team, teamT = s.sportsTeamT ?? 99;
-    P.rect(0, 0, W, H, '#091c19');
-    for (let y = 8; y < 32; y += 4) P.rect(0, y, W, 2, '#194738', .38);
+    P.rect(0, 0, W, H, SCORE_BG);
 
     // Team intro: plays when the owner picks a team.
-    if (teamT < 2.8) {
-      for (let x = -32; x < W; x++) for (let y = 0; y < H; y++) if (wrap(x + y + Math.floor(t * 18), 8) < 4) P.px(x + 0, y, (Math.floor((x + y + t * 18) / 8)) % 2 ? col : col2, .28);
-      const k = ease(teamT / .5), out = teamT > 2.4 ? (2.8 - teamT) / .4 : 1;
-      P.rect(0, 9, W, 14, '#060c1d', .9 * out);
-      P.rect(0, 9, W, 1, col, out); P.rect(0, 22, W, 1, col2, out);
-      P.center("LET'S GO", 2, '#ffffff', out);
-      const sc = nick.length * 8 - 2 <= 62 ? 2 : 1, w = sc === 2 ? nick.length * 8 - 2 : P.textW(nick), x = Math.floor((W - w) / 2) + Math.round((1 - k) * 60);
-      P.text(nick, x + 1, 12, '#000000', out, sc); P.text(nick, x, 11, Math.floor(t * 6) % 2 && teamT > .6 ? col2 : col, out, sc);
-      P.center(league + ' * ' + ab, 25, col, out * .9);
-      if (teamT < .25) P.rect(0, 0, W, H, '#ffffff', (1 - teamT / .25) * .5);
+    if (!s.sportsReducedMotion && view === 'game' && teamT < 1.2) {
+      teamBar(P, t, team, league + ' / ' + ab);
+      shout(P, [nick], 12, col, 1);
+      const width = Math.min(60, Math.floor(teamT * 100));
+      P.rect(2, 26, width, 1, col); P.rect(W - 2 - width, 28, width, 1, col2);
       return;
     }
 
@@ -802,11 +828,11 @@ window.NexoMatrix = (() => {
       return;
     }
     if (view === 'next') {
-      teamBar(P, t, team, 'GO ' + nick + '!');
+      teamBar(P, t, team, league + ' NEXT GAME');
       P.center('SAT 7:30PM', 10, '#ffffff');
       const vs = 'VS ' + opp[0], vx = Math.floor((W - P.textW(vs)) / 2);
       P.text('VS', vx, 17, '#8fa3bd'); P.text(opp[0], vx + 12, 17, opp[2]);
-      P.rect(0, 25, W, 7, '#102a22');
+      P.rect(0, 25, W, 7, SCORE_PANEL);
       const tick = 'GAME DAY IN 2 DAYS  *  ' + nick + ' VS ' + opp[4] + '  *  ', tw = P.textW(tick) + 4, o = wrap(t * 13, tw);
       P.text(tick, 2 - o, 26, col); P.text(tick, 2 - o + tw, 26, col);
       return;
@@ -814,9 +840,25 @@ window.NexoMatrix = (() => {
 
     const step = Math.min(s.sportsSnapshot || 0, 3), list = SNAP[league];
     const snap = view === 'final' ? FINAL[league] : list[step], before = view === 'game' && step > 0 ? list[step - 1] : snap;
-    const ch = s.sportsChangeT ?? 99, mine = snap.s[0] - before.s[0], theirs = snap.s[1] - before.s[1];
+    const ch = s.sportsReducedMotion ? 99 : s.sportsChangeT ?? 99;
+    const mine = snap.s[0] - before.s[0], theirs = snap.s[1] - before.s[1];
     const won = view === 'final' && snap.s[0] > snap.s[1];
-    teamBar(P, t, team, view === 'final' ? (won ? nick + ' WIN!' : 'FINAL') : 'GO ' + nick + '!');
+    if (view === 'game' && mine > 0 && ch < 2.7) {
+      if (ch < 1.2) {
+        teamBar(P, t, team, league + ' / ' + ab);
+        scoringPlay(P, league, Math.floor(ch * 20), col, col2);
+      } else {
+        const frame = Math.floor((ch - 1.2) * 20);
+        const word = scoreWord(league, mine, snap);
+        if (frame < 13) scoreBurst(P, frame, col, col2);
+        const rail = Math.min(W, frame * 6 + 6);
+        P.rect(0, 0, rail, 1, col); P.rect(W - rail, 31, rail, 1, col2);
+        shout(P, word, word.length === 1 ? 10 : 3, '#f5f7ff', 1);
+        P.center('GO ' + nick + '!', 26, col);
+      }
+      return;
+    }
+    teamBar(P, t, team, view === 'final' ? (won ? nick + ' WIN!' : 'FINAL') : league + ' SCOREBOARD');
 
     if (league === 'MLB') {
       // Stadium-style board: two score rows, the diamond, and the count.
@@ -829,9 +871,9 @@ window.NexoMatrix = (() => {
       };
       row(8, team, snap.s[0], before.s[0], true); row(18, opp, snap.s[1], before.s[1], false);
       P.line(38, 8, 38, 30, '#1c2a3d');
-      P.clip(39, 7, 25, 19, () => diamond(P, t, snap, col));
+      diamond(P, t, snap);
       // inning + count
-      P.rect(0, 28, 37, 4, '#102a22');
+      P.rect(0, 27, 37, 5, SCORE_PANEL);
       const inn = view === 'final' ? 'FINAL' : (snap.top ? '^' : 'v') + snap.inn;
       P.text(inn, 40, 1 + 26, view === 'final' ? '#ffffff' : col);
       if (view !== 'final') {
@@ -849,26 +891,14 @@ window.NexoMatrix = (() => {
         P.text(tm[0], x0 + Math.floor((31 - P.textW(tm[0])) / 2), 20, me ? tm[2] : mix(tm[2], '#5d6b7d', .5));
       };
       half(0, team, snap.s[0], before.s[0], true); half(33, opp, snap.s[1], before.s[1], false);
-      P.rect(31, 8, 2, 17, '#427a65');
-      if (snap.s[0] > snap.s[1]) for (let i = 0; i < 3; i++) P.px(2 + wrap(t * 9 + i * 10, 27), 9 + (i % 2) * 14, col2, .6);
-      P.rect(0, 25, W, 7, '#102a22');
+      P.rect(31, 8, 2, 17, SCORE_LINE);
+      P.rect(0, 25, W, 7, SCORE_PANEL);
       if (view === 'game') { P.disc(3, 28, 1, '#ff3b3b', .55 + .45 * Math.sin(t * 4)); P.text(snap.st, 7, 26, '#cbd9e7'); }
       else P.center(snap.st, 26, '#cbd9e7');
-      if (view === 'game' && theirs > 0 && ch < 4) { const pop = opp[0] + ' +' + theirs; P.rect(W - P.textW(pop) - 3, 25, P.textW(pop) + 3, 7, '#102a22'); P.text(pop, W - 1 - P.textW(pop), 26, opp[2], Math.min(1, (4 - ch) * 2)); }
-    }
-    if (won) confetti(P, t, t * .3, [col, col2, '#ffffff'], .55, 18);
-
-    // Celebration when the owner's team scores.
-    if (view === 'game' && mine > 0 && ch < 3) {
-      const a = ch < .12 ? ch / .12 : ch > 2.5 ? (3 - ch) / .5 : 1;
-      P.rect(0, 0, W, H, '#060c1d', .82 * a);
-      for (let x = 0; x < W; x++) if (wrap(x + Math.floor(t * 30), 8) < 4) { P.px(x, 0, col, a); P.px(x, H - 1, col2, a); }
-      for (let y = 0; y < H; y++) if (wrap(y + Math.floor(t * 30), 8) < 4) { P.px(0, y, col2, a); P.px(W - 1, y, col, a); }
-      confetti(P, t, ch, [col, col2, '#ffffff'], a);
-      if (ch < .5) for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2, r = ch * 70; P.px(32 + Math.cos(an) * r, 16 + Math.sin(an) * r * .5, col2, a * (1 - ch * 2)); }
-      const word = scoreWord(league, mine, snap), lineY = word.length === 1 ? 11 : 5;
-      shout(P, word, lineY, Math.floor(t * 8) % 2 ? col : '#ffffff', a);
-      if (word.length === 1) P.center(nick + ' +' + mine, 24, col2, a);
+      if (view === 'game' && theirs > 0 && ch < 1.5) {
+        P.rect(0, 25, W, 7, SCORE_PANEL);
+        P.center(opp[0] + ' +' + theirs, 26, opp[2]);
+      }
     }
   }
 
